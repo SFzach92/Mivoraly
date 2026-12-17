@@ -117,7 +117,7 @@ export default function WorkspacePage() {
   }
   const active = drafts.find((draft) => draft.id === activeId);
 
-  return <main className="min-h-screen bg-[#f3f5ef] text-[#172019]">
+  return <main className="workspace-shell min-h-screen bg-[#f3f5ef] text-[#172019]">
     <header className="sticky top-0 z-30 border-b border-black/10 bg-[#fbfcf8]/95 backdrop-blur-xl">
       <div className="mx-auto flex h-[68px] max-w-[1500px] items-center justify-between gap-3 px-4 md:px-8">
         <div className="flex items-center gap-3"><Link href="/" aria-label="Retour à l'accueil" className="grid h-9 w-9 place-items-center rounded-xl border border-black/10 bg-white hover:bg-[#edf4df]"><ArrowLeft size={17}/></Link><Link href="/" className="text-xl font-black tracking-tight">mivoraly<span className="text-[#8cb63d]">.</span></Link><span className="hidden rounded-full bg-[#eaf2dd] px-3 py-1 text-[9px] font-black tracking-wider text-[#55752a] sm:inline">ESPACE DE TRAVAIL</span></div>
