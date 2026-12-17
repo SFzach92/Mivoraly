@@ -2,143 +2,165 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Copy, Download, FilePlus2, Menu, Save, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, Bold, Check, ChevronDown, Copy, Download, FilePlus2, FileText, List, Search, Sparkles, Trash2, Type, Wand2 } from "lucide-react";
 
 type Draft = { id: string; title: string; body: string; updatedAt: string };
-const STORAGE_KEY = "mivoraly-drafts-v1";
+const STORAGE_KEY = "mivoraly-drafts-v2";
+const templates = [
+  { name: "Page blanche", title: "Nouveau document", body: "" },
+  { name: "Email professionnel", title: "Objet de votre email", body: "Bonjour,\n\nJe vous contacte au sujet de…\n\n[Votre message]\n\nJe vous remercie par avance pour votre retour.\n\nBien cordialement," },
+  { name: "Compte rendu", title: "Compte rendu de réunion", body: "COMPTE RENDU\nDate :\nParticipants :\n\nORDRE DU JOUR\n1. \n2. \n\nDÉCISIONS PRISES\n- \n\nACTIONS À SUIVRE\n- Action : | Responsable : | Échéance :" },
+  { name: "Plan de projet", title: "Plan de projet", body: "1. OBJECTIF\nQuel résultat voulons-nous atteindre ?\n\n2. CONTEXTE\n\n3. ÉTAPES\n- Étape 1 :\n- Étape 2 :\n- Étape 3 :\n\n4. RESSOURCES NÉCESSAIRES\n\n5. CALENDRIER\n\n6. PROCHAINES ACTIONS\n- " },
+  { name: "Idées", title: "Carnet d'idées", body: "IDÉE\n\nPourquoi cette idée ?\n\nÀ qui s'adresse-t-elle ?\n\nPremières pistes\n- \n- \n- \n\nProchaine petite étape : " }
+];
+
+function readDrafts(): Draft[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const value: unknown = JSON.parse(raw);
+    if (!Array.isArray(value)) return [];
+    return value.filter((item): item is Draft =>
+      !!item && typeof item.id === "string" && typeof item.title === "string" &&
+      typeof item.body === "string" && typeof item.updatedAt === "string"
+    );
+  } catch { return []; }
+}
+function makeId() {
+  return globalThis.crypto?.randomUUID?.() ?? `doc-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
 
 export default function WorkspacePage() {
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [activeId, setActiveId] = useState("");
-  const [title, setTitle] = useState("Mon premier document");
+  const [title, setTitle] = useState("Nouveau document");
   const [body, setBody] = useState("");
-  const [notice, setNotice] = useState("Vos documents restent dans ce navigateur.");
+  const [query, setQuery] = useState("");
+  const [notice, setNotice] = useState("Enregistrement automatique activé sur cet appareil.");
   const [ready, setReady] = useState(false);
+  const [templateOpen, setTemplateOpen] = useState(false);
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      const parsed: Draft[] = stored ? JSON.parse(stored) : [];
-      setDrafts(parsed);
-      if (parsed.length) {
-        setActiveId(parsed[0].id);
-        setTitle(parsed[0].title);
-        setBody(parsed[0].body);
-      }
-    } catch {
-      setNotice("Impossible de lire les documents enregistrés sur cet appareil.");
-    }
+    const saved = readDrafts();
+    setDrafts(saved);
+    if (saved[0]) { setActiveId(saved[0].id); setTitle(saved[0].title); setBody(saved[0].body); }
     setReady(true);
   }, []);
 
-  const words = useMemo(() => body.trim() ? body.trim().split(/\s+/).length : 0, [body]);
+  useEffect(() => {
+    if (!ready) return;
+    const timer = window.setTimeout(() => {
+      try {
+        const exists = drafts.some((draft) => draft.id === activeId);
+        if (!activeId && !title.trim() && !body.trim()) return;
+        const id = activeId || makeId();
+        const nextDraft: Draft = { id, title: title.trim() || "Document sans titre", body, updatedAt: new Date().toISOString() };
+        const next = [nextDraft, ...drafts.filter((draft) => draft.id !== id)];
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        setDrafts(next);
+        if (!activeId) setActiveId(id);
+        setNotice("Toutes les modifications sont enregistrées localement.");
+      } catch {
+        setNotice("Enregistrement impossible : le stockage du navigateur est peut-être plein ou désactivé.");
+      }
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [ready, activeId, title, body]);
 
-  function persist(next: Draft[]) {
-    setDrafts(next);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    setNotice("Enregistré sur cet appareil · " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }));
-  }
+  const words = useMemo(() => body.trim() ? body.trim().split(/\s+/u).length : 0, [body]);
+  const filtered = useMemo(() => drafts.filter((draft) =>
+    (draft.title + " " + draft.body).toLocaleLowerCase("fr").includes(query.toLocaleLowerCase("fr"))
+  ), [drafts, query]);
 
-  function saveDraft() {
-    const id = activeId || (globalThis.crypto?.randomUUID?.() ?? String(Date.now()));
-    const draft: Draft = { id, title: title.trim() || "Document sans titre", body, updatedAt: new Date().toISOString() };
-    persist([draft, ...drafts.filter((item) => item.id !== id)]);
-    setActiveId(id);
-    setTitle(draft.title);
-  }
-
-  function newDraft() {
+  function createDraft(template = templates[0]) {
     setActiveId("");
-    setTitle("Nouveau document");
-    setBody("");
-    setNotice("Nouveau document — pensez à l'enregistrer.");
+    setTitle(template.title);
+    setBody(template.body);
+    setNotice("Nouveau document : vos modifications seront enregistrées automatiquement.");
+    setTemplateOpen(false);
   }
-
   function openDraft(draft: Draft) {
-    setActiveId(draft.id);
-    setTitle(draft.title);
-    setBody(draft.body);
+    setActiveId(draft.id); setTitle(draft.title); setBody(draft.body);
+    setNotice("Document ouvert.");
   }
-
   function deleteDraft(id: string) {
-    const next = drafts.filter((item) => item.id !== id);
-    persist(next);
+    const next = drafts.filter((draft) => draft.id !== id);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch {}
+    setDrafts(next);
     if (activeId === id) {
       const first = next[0];
-      setActiveId(first?.id || "");
-      setTitle(first?.title || "Mon document");
-      setBody(first?.body || "");
+      setActiveId(first?.id || ""); setTitle(first?.title || "Nouveau document"); setBody(first?.body || "");
     }
+    setNotice("Document supprimé de cet appareil.");
   }
-
   async function copyText() {
-    try {
-      await navigator.clipboard.writeText(body);
-      setNotice("Texte copié dans le presse-papiers.");
-    } catch {
-      setNotice("La copie automatique n'est pas disponible dans ce navigateur.");
-    }
+    try { await navigator.clipboard.writeText(body); setNotice("Texte copié dans le presse-papiers."); }
+    catch { setNotice("Copie indisponible : sélectionnez le texte et utilisez Ctrl+C ou ⌘C."); }
   }
-
-  function downloadText() {
-    const blob = new Blob([body], { type: "text/plain;charset=utf-8" });
+  function downloadText(format: "txt" | "md") {
+    const safeTitle = (title.trim() || "document").replace(/[^a-z0-9-_]/gi, "-");
+    const content = format === "md" ? `# ${title.trim() || "Document sans titre"}\n\n${body}` : body;
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = (title.trim() || "document").replace(/[^a-z0-9-_]/gi, "-") + ".txt";
-    anchor.click();
-    URL.revokeObjectURL(url);
-    setNotice("Téléchargement préparé.");
+    anchor.href = url; anchor.download = `${safeTitle}.${format}`;
+    document.body.appendChild(anchor); anchor.click(); anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setNotice(`Fichier .${format} téléchargé.`);
   }
+  function transform(action: "trim" | "spaces" | "upper" | "lower" | "bullets") {
+    if (action === "trim") setBody(body.split("\n").map((line) => line.trim()).join("\n"));
+    if (action === "spaces") setBody(body.replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n"));
+    if (action === "upper") setBody(body.toLocaleUpperCase("fr"));
+    if (action === "lower") setBody(body.toLocaleLowerCase("fr"));
+    if (action === "bullets") setBody(body.split("\n").map((line) => line.trim() ? (line.trim().startsWith("- ") ? line : `- ${line.trim()}`) : line).join("\n"));
+    setNotice("Modification appliquée. Enregistrement automatique en cours…");
+  }
+  const active = drafts.find((draft) => draft.id === activeId);
 
-  return (
-    <main className="min-h-screen bg-[#f4f6ef] text-[#111713]">
-      <header className="sticky top-0 z-20 border-b border-black/10 bg-[#f8f9f5]/90 backdrop-blur-xl">
-        <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between px-5 md:px-8">
-          <div className="flex items-center gap-4">
-            <Link href="/" aria-label="Retour à l'accueil" className="grid h-10 w-10 place-items-center rounded-xl border border-black/10 bg-white hover:bg-[#edf4df]"><ArrowLeft size={17}/></Link>
-            <Link href="/" className="text-xl font-black tracking-tight">mivoraly<span className="text-[#8cb63d]">.</span></Link>
-            <span className="hidden rounded-full bg-[#eaf2dd] px-3 py-1 text-[10px] font-bold text-[#55752a] sm:inline">ESPACE DE TRAVAIL</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="hidden text-[11px] text-[#788174] sm:inline">{notice}</span>
-            <button onClick={saveDraft} className="inline-flex items-center gap-2 rounded-full bg-[#111713] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#2b382c]"><Save size={14}/> Enregistrer</button>
-          </div>
-        </div>
-      </header>
-
-      <div className="mx-auto grid max-w-[1440px] gap-5 px-4 py-6 md:grid-cols-[270px_1fr] md:px-8 md:py-9">
-        <aside className="rounded-2xl border border-black/10 bg-white p-4">
-          <div className="mb-5 flex items-center justify-between">
-            <div><p className="text-[10px] font-black tracking-[.16em] text-[#8b9387]">VOTRE ESPACE</p><h2 className="mt-1 text-lg font-black">Documents</h2></div>
-            <button onClick={newDraft} aria-label="Nouveau document" className="grid h-9 w-9 place-items-center rounded-xl bg-[#eaf2dd] text-[#55752a] hover:bg-[#dcebbf]"><FilePlus2 size={17}/></button>
-          </div>
-          <button onClick={newDraft} className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#b8c5a5] py-3 text-xs font-bold text-[#607c3c] hover:bg-[#f5f8ef]"><FilePlus2 size={15}/> Créer un document</button>
-          <p className="mb-2 text-[9px] font-black tracking-[.15em] text-[#a0a79b]">RÉCENTS · {drafts.length}</p>
-          <div className="space-y-1">
-            {drafts.map((draft) => <div key={draft.id} className={"group flex items-center gap-1 rounded-xl p-2 " + (activeId === draft.id ? "bg-[#f0f4e9]" : "hover:bg-[#f7f8f4]")}>
-              <button onClick={() => openDraft(draft)} className="min-w-0 flex-1 text-left"><span className="block truncate text-xs font-bold">{draft.title}</span><span className="mt-1 block text-[10px] text-[#92998e]">{new Date(draft.updatedAt).toLocaleDateString("fr-FR")}</span></button>
-              <button onClick={() => deleteDraft(draft.id)} aria-label={"Supprimer " + draft.title} className="rounded-lg p-2 text-[#a0a79b] opacity-70 hover:bg-white hover:text-red-600"><Trash2 size={13}/></button>
-            </div>)}
-            {ready && drafts.length === 0 && <p className="rounded-xl bg-[#f7f8f4] p-3 text-[11px] leading-5 text-[#899184]">Aucun document pour le moment. Créez votre premier document.</p>}
-          </div>
-          <div className="mt-8 rounded-xl bg-[#f2f6e9] p-3"><div className="flex items-center gap-2 text-xs font-black"><Sparkles size={14} className="text-[#789a43]"/> Mivoraly</div><p className="mt-2 text-[10px] leading-5 text-[#737d69]">Votre espace de rédaction est prêt. L'assistant IA sera activé après configuration sécurisée du service IA.</p></div>
-        </aside>
-
-        <section className="min-h-[70vh] rounded-2xl border border-black/10 bg-white p-5 shadow-sm md:p-9">
-          <div className="mx-auto max-w-[820px]">
-            <div className="mb-7 flex flex-wrap items-center justify-between gap-3 border-b border-black/5 pb-5">
-              <div><p className="text-[10px] font-black tracking-[.16em] text-[#8b9387]">ATELIER DE RÉDACTION</p><p className="mt-1 text-xs text-[#8b9387]">Un espace simple pour structurer vos idées.</p></div>
-              <div className="flex gap-2"><button onClick={copyText} className="inline-flex items-center gap-2 rounded-full border border-black/10 px-3 py-2 text-[11px] font-bold hover:bg-[#f5f7f1]"><Copy size={13}/> Copier</button><button onClick={downloadText} className="inline-flex items-center gap-2 rounded-full border border-black/10 px-3 py-2 text-[11px] font-bold hover:bg-[#f5f7f1]"><Download size={13}/> Télécharger</button></div>
-            </div>
-            <input aria-label="Titre du document" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Titre de votre document" className="mb-5 w-full border-0 bg-transparent text-3xl font-black tracking-[-.05em] outline-none placeholder:text-[#c2c8bc] md:text-4xl"/>
-            <textarea aria-label="Contenu du document" value={body} onChange={(event) => setBody(event.target.value)} placeholder="Commencez à écrire ici…\n\nDéposez vos idées, préparez un plan, rédigez un brouillon. Vous pourrez enregistrer votre travail et le retrouver dans la liste à gauche." className="min-h-[48vh] w-full resize-y border-0 bg-transparent text-[15px] leading-8 text-[#303a31] outline-none placeholder:text-[#b0b8aa]"/>
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-black/5 pt-4 text-[10px] text-[#92998e]"><span>{words} mot{words > 1 ? "s" : ""} · {body.length} caractères</span><span>{notice}</span></div>
-            <div className="mt-6 rounded-xl border border-[#e6ebdf] bg-[#fafbf8] p-4"><div className="flex items-center gap-2 text-xs font-black"><Sparkles size={14} className="text-[#789a43]"/> Assistant IA</div><p className="mt-2 text-xs leading-5 text-[#7b8477]">La génération IA n'est pas encore connectée : aucune réponse artificielle ne sera simulée ici. Les outils de rédaction, d'enregistrement local, de copie et de téléchargement fonctionnent dès maintenant.</p></div>
-          </div>
-        </section>
+  return <main className="min-h-screen bg-[#f3f5ef] text-[#172019]">
+    <header className="sticky top-0 z-30 border-b border-black/10 bg-[#fbfcf8]/95 backdrop-blur-xl">
+      <div className="mx-auto flex h-[68px] max-w-[1500px] items-center justify-between gap-3 px-4 md:px-8">
+        <div className="flex items-center gap-3"><Link href="/" aria-label="Retour à l'accueil" className="grid h-9 w-9 place-items-center rounded-xl border border-black/10 bg-white hover:bg-[#edf4df]"><ArrowLeft size={17}/></Link><Link href="/" className="text-xl font-black tracking-tight">mivoraly<span className="text-[#8cb63d]">.</span></Link><span className="hidden rounded-full bg-[#eaf2dd] px-3 py-1 text-[9px] font-black tracking-wider text-[#55752a] sm:inline">ESPACE DE TRAVAIL</span></div>
+        <div className="flex items-center gap-3"><span className="hidden items-center gap-1.5 text-[10px] text-[#788174] md:flex"><span className="h-1.5 w-1.5 rounded-full bg-[#83ae42]"/>{notice}</span><button onClick={() => downloadText("txt")} className="inline-flex items-center gap-2 rounded-full bg-[#172019] px-4 py-2.5 text-[11px] font-bold text-white hover:bg-[#344336]"><Download size={13}/> Exporter</button></div>
       </div>
-      <footer className="mx-auto max-w-[1440px] px-6 pb-8 text-center text-[10px] text-[#9aa194]">Mivoraly · Les documents de cet espace sont stockés localement dans ce navigateur, pas sur un compte en ligne.</footer>
-    </main>
-  );
+    </header>
+
+    <div className="mx-auto grid max-w-[1500px] gap-4 px-3 py-4 md:grid-cols-[290px_minmax(0,1fr)] md:px-7 md:py-7">
+      <aside className="rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
+        <div className="flex items-center justify-between"><div><p className="text-[9px] font-black tracking-[.18em] text-[#929b8d]">VOTRE BIBLIOTHÈQUE</p><h2 className="mt-1 text-lg font-black">Mes documents</h2></div><button onClick={() => createDraft()} aria-label="Créer un document" className="grid h-9 w-9 place-items-center rounded-xl bg-[#eaf2dd] text-[#55752a] hover:bg-[#dcebbf]"><FilePlus2 size={17}/></button></div>
+        <div className="relative mt-5"><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#98a092]"/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher un document…" className="w-full rounded-xl border border-black/10 bg-[#fafbf8] py-2.5 pl-9 pr-3 text-xs outline-none focus:border-[#9dbb72]"/></div>
+        <div className="relative mt-3"><button onClick={() => setTemplateOpen(!templateOpen)} className="flex w-full items-center justify-between rounded-xl bg-[#172019] px-3 py-3 text-xs font-bold text-white hover:bg-[#344336]"><span className="flex items-center gap-2"><FilePlus2 size={14}/> Nouveau document</span><ChevronDown size={14}/></button>
+          {templateOpen && <div className="absolute left-0 right-0 top-full z-20 mt-2 overflow-hidden rounded-xl border border-black/10 bg-white p-1 shadow-xl">{templates.map((template) => <button key={template.name} onClick={() => createDraft(template)} className="block w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold hover:bg-[#f1f5e9]">{template.name}</button>)}</div>}
+        </div>
+        <div className="mt-6 flex items-center justify-between"><p className="text-[9px] font-black tracking-[.15em] text-[#9ba395]">RÉCENTS</p><span className="text-[10px] text-[#9ba395]">{filtered.length} document(s)</span></div>
+        <div className="mt-2 space-y-1">
+          {filtered.map((draft) => <div key={draft.id} className={`group flex items-center gap-1 rounded-xl p-2 ${activeId === draft.id ? "bg-[#eff4e7]" : "hover:bg-[#f7f8f4]"}`}>
+            <button onClick={() => openDraft(draft)} className="min-w-0 flex-1 text-left"><span className="block truncate text-xs font-bold">{draft.title}</span><span className="mt-1 block text-[9px] text-[#92998e]">{new Date(draft.updatedAt).toLocaleDateString("fr-FR")}</span></button>
+            <button onClick={() => deleteDraft(draft.id)} aria-label={`Supprimer ${draft.title}`} className="rounded-lg p-2 text-[#a0a79b] hover:bg-white hover:text-red-600"><Trash2 size={13}/></button>
+          </div>)}
+          {ready && filtered.length === 0 && <p className="rounded-xl bg-[#f7f8f4] p-3 text-[10px] leading-5 text-[#899184]">{query ? "Aucun résultat pour cette recherche." : "Votre bibliothèque est vide. Créez un document pour commencer."}</p>}
+        </div>
+        <div className="mt-7 rounded-xl border border-[#e5ebdc] bg-[#f7f9f2] p-3"><div className="flex items-center gap-2 text-[11px] font-black"><Sparkles size={14} className="text-[#789a43]"/> À propos de l'espace</div><p className="mt-2 text-[10px] leading-5 text-[#737d69]">Vos textes sont enregistrés automatiquement dans le stockage de ce navigateur. Ils ne sont pas synchronisés avec un compte en ligne.</p></div>
+      </aside>
+
+      <section className="min-h-[76vh] rounded-2xl border border-black/10 bg-white p-4 shadow-sm md:p-8">
+        <div className="mx-auto max-w-[900px]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/5 pb-5"><div><p className="text-[9px] font-black tracking-[.18em] text-[#929b8d]">ATELIER DE RÉDACTION</p><p className="mt-1 text-[11px] text-[#8b9387]">{active ? "Document enregistré" : "Nouveau document"} · sauvegarde automatique</p></div><div className="flex flex-wrap gap-2"><button onClick={copyText} className="inline-flex items-center gap-1.5 rounded-full border border-black/10 px-3 py-2 text-[10px] font-bold hover:bg-[#f5f7f1]"><Copy size={12}/> Copier</button><button onClick={() => downloadText("md")} className="inline-flex items-center gap-1.5 rounded-full border border-black/10 px-3 py-2 text-[10px] font-bold hover:bg-[#f5f7f1]"><Download size={12}/> Markdown</button></div></div>
+          <input aria-label="Titre du document" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Titre de votre document" className="mb-5 mt-7 w-full border-0 bg-transparent text-3xl font-black tracking-[-.055em] outline-none placeholder:text-[#c2c8bc] md:text-4xl"/>
+          <textarea aria-label="Contenu du document" value={body} onChange={(e) => setBody(e.target.value)} placeholder={"Écrivez librement…\n\nVous pouvez partir d'une page blanche ou utiliser un modèle : email, compte rendu, plan de projet ou carnet d'idées."} className="min-h-[48vh] w-full resize-y border-0 bg-transparent text-[14px] leading-8 text-[#303a31] outline-none placeholder:text-[#b0b8aa]"/>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-black/5 pt-4 text-[10px] text-[#92998e]"><span>{words} mot{words > 1 ? "s" : ""} · {body.length} caractères · {body.split("\n").length} lignes</span><span className="flex items-center gap-1.5"><Check size={12} className="text-[#7da342]"/>{notice}</span></div>
+
+          <div className="mt-7 rounded-2xl border border-[#e6ebdf] bg-[#fafbf8] p-4 md:p-5"><div className="flex items-center gap-2 text-xs font-black"><Wand2 size={15} className="text-[#789a43]"/> Outils de mise en forme</div><p className="mt-1 text-[10px] text-[#879080]">Actions locales sur votre texte — sans génération IA simulée.</p><div className="mt-4 flex flex-wrap gap-2">
+            <button onClick={() => transform("trim")} className="rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]">Nettoyer les espaces</button>
+            <button onClick={() => transform("spaces")} className="rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]">Réduire les blancs</button>
+            <button onClick={() => transform("bullets")} className="inline-flex items-center gap-1.5 rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]"><List size={12}/> Ajouter des puces</button>
+            <button onClick={() => transform("upper")} className="inline-flex items-center gap-1.5 rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]"><Type size={12}/> MAJUSCULES</button>
+            <button onClick={() => transform("lower")} className="rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]">minuscules</button>
+          </div></div>
+          <p className="mt-5 text-center text-[9px] leading-5 text-[#a0a79b]">Mivoraly · Espace de rédaction local. L'assistant IA, les comptes et les paiements ne sont pas encore connectés.</p>
+        </div>
+      </section>
+    </div>
+  </main>;
 }
