@@ -1,276 +1,203 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ChangeEvent } from "react";
-import Link from "next/link";
-import { ArrowLeft, Check, ChevronDown, Copy, CopyPlus, Download, FilePlus2, FileUp, List, Search, Sparkles, Trash2, Type, Wand2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  LayoutDashboard, FileText, NotebookPen, CalendarDays, CheckSquare, Calculator,
+  Timer, Sparkles, Plus, Search, Trash2, Download, ChevronLeft, ChevronRight,
+  Check, X, Menu, Clock3, Target, Lightbulb, ListTodo, ArrowUpRight, Save,
+  CalendarPlus, RotateCcw, Copy, WandSparkles
+} from "lucide-react";
 
-type Draft = { id: string; title: string; body: string; updatedAt: string };
-const STORAGE_KEY = "mivoraly-drafts-v2";
-const templates = [
-  { name: "Page blanche", title: "Nouveau document", body: "" },
-  { name: "Email professionnel", title: "Objet de votre email", body: "Bonjour,\n\nJe vous contacte au sujet de…\n\n[Votre message]\n\nJe vous remercie par avance pour votre retour.\n\nBien cordialement," },
-  { name: "Compte rendu", title: "Compte rendu de réunion", body: "COMPTE RENDU\nDate :\nParticipants :\n\nORDRE DU JOUR\n1. \n2. \n\nDÉCISIONS PRISES\n- \n\nACTIONS À SUIVRE\n- Action : | Responsable : | Échéance :" },
-  { name: "Plan de projet", title: "Plan de projet", body: "1. OBJECTIF\nQuel résultat voulons-nous atteindre ?\n\n2. CONTEXTE\n\n3. ÉTAPES\n- Étape 1 :\n- Étape 2 :\n- Étape 3 :\n\n4. RESSOURCES NÉCESSAIRES\n\n5. CALENDRIER\n\n6. PROCHAINES ACTIONS\n- " },
-  { name: "Idées", title: "Carnet d'idées", body: "IDÉE\n\nPourquoi cette idée ?\n\nÀ qui s'adresse-t-elle ?\n\nPremières pistes\n- \n- \n- \n\nProchaine petite étape : " }
+type Note = { id: string; title: string; body: string; color: string; updatedAt: string };
+type Task = { id: string; title: string; done: boolean; due: string; priority: "Basse" | "Normale" | "Haute" };
+type EventItem = { id: string; title: string; date: string; time: string; color: string };
+type Doc = { id: string; title: string; body: string; updatedAt: string };
+type AppData = { notes: Note[]; tasks: Task[]; events: EventItem[]; docs: Doc[] };
+type Tab = "overview" | "notes" | "tasks" | "calendar" | "calculator" | "documents" | "focus" | "assistant";
+const KEY = "mivoraly-suite-v1";
+const OLD_KEY = "mivoraly-drafts-v2";
+const uid = () => globalThis.crypto?.randomUUID?.() ?? `mivo-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+const today = () => new Date().toISOString().slice(0, 10);
+const initialData: AppData = { notes: [], tasks: [], events: [], docs: [] };
+const nav: { id: Tab; label: string; icon: typeof LayoutDashboard; group: string }[] = [
+  { id: "overview", label: "Vue d'ensemble", icon: LayoutDashboard, group: "ESPACE" },
+  { id: "notes", label: "Notes & idées", icon: NotebookPen, group: "ESPACE" },
+  { id: "tasks", label: "Tâches", icon: CheckSquare, group: "ESPACE" },
+  { id: "calendar", label: "Calendrier", icon: CalendarDays, group: "ESPACE" },
+  { id: "documents", label: "Documents", icon: FileText, group: "OUTILS" },
+  { id: "calculator", label: "Calculatrice", icon: Calculator, group: "OUTILS" },
+  { id: "focus", label: "Concentration", icon: Timer, group: "OUTILS" },
+  { id: "assistant", label: "Assistant", icon: Sparkles, group: "OUTILS" },
 ];
+const colors = ["#a78bfa", "#c5f47c", "#60a5fa", "#f9a8d4", "#fbbf24"];
+const dateLabel = (value: string) => new Date(value + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
-function readDrafts(): Draft[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const value: unknown = JSON.parse(raw);
-    if (!Array.isArray(value)) return [];
-    return value.filter((item): item is Draft =>
-      !!item && typeof item.id === "string" && typeof item.title === "string" &&
-      typeof item.body === "string" && typeof item.updatedAt === "string"
-    );
-  } catch { return []; }
-}
-function makeId() {
-  return globalThis.crypto?.randomUUID?.() ?? `doc-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char] ?? char));
+function safeCalculate(expression: string): number {
+  const tokens = expression.replace(/×/g, "*").replace(/÷/g, "/").replace(/,/g, ".").match(/\d*\.?\d+|[()+\-*/%]/g) ?? [];
+  if (tokens.join("") !== expression.replace(/\s/g, "").replace(/×/g, "*").replace(/÷/g, "/").replace(/,/g, ".")) throw new Error("Expression invalide");
+  let i = 0;
+  const factor = (): number => {
+    const t = tokens[i++];
+    if (t === "+") return factor();
+    if (t === "-") return -factor();
+    if (t === "(") { const n = sum(); if (tokens[i++] !== ")") throw new Error("Parenthèse manquante"); return n; }
+    if (t === undefined || !/^\d*\.?\d+$/.test(t)) throw new Error("Nombre attendu");
+    return Number(t);
+  };
+  const term = (): number => { let n = factor(); while (["*", "/", "%"].includes(tokens[i])) { const op = tokens[i++]; const b = factor(); n = op === "*" ? n * b : op === "/" ? n / b : n % b; } return n; };
+  const sum = (): number => { let n = term(); while (tokens[i] === "+" || tokens[i] === "-") { const op = tokens[i++]; const b = term(); n = op === "+" ? n + b : n - b; } return n; };
+  const result = sum();
+  if (i !== tokens.length || !Number.isFinite(result)) throw new Error("Calcul impossible");
+  return result;
 }
 
-export function WorkspaceEditor({ embedded = false }: { embedded?: boolean }) {
-  const [drafts, setDrafts] = useState<Draft[]>([]);
-  const [activeId, setActiveId] = useState("");
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [query, setQuery] = useState("");
-  const [notice, setNotice] = useState("Enregistrement automatique activé sur cet appareil.");
+export function WorkspaceEditor() {
+  const [data, setData] = useState<AppData>(initialData);
   const [ready, setReady] = useState(false);
-  const [templateOpen, setTemplateOpen] = useState(false);
-  const [findText, setFindText] = useState("");
-  const [replaceText, setReplaceText] = useState("");
-  const [aiPrompt, setAiPrompt] = useState("");
-  const [aiReply, setAiReply] = useState("");
-  const [aiBusy, setAiBusy] = useState(false);
-  const aiEndpointConfigured = Boolean(process.env.NEXT_PUBLIC_MIVORALY_AI_ENDPOINT);
+  const [tab, setTab] = useState<Tab>("overview");
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [search, setSearch] = useState("");
+  const [selectedNote, setSelectedNote] = useState("");
+  const [noteTitle, setNoteTitle] = useState("");
+  const [noteBody, setNoteBody] = useState("");
+  const [taskInput, setTaskInput] = useState("");
+  const [eventTitle, setEventTitle] = useState("");
+  const [eventDate, setEventDate] = useState(today());
+  const [eventTime, setEventTime] = useState("09:00");
+  const [month, setMonth] = useState(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const [calcInput, setCalcInput] = useState("0");
+  const [calcResult, setCalcResult] = useState("0");
+  const [focusMinutes, setFocusMinutes] = useState(25);
+  const [secondsLeft, setSecondsLeft] = useState(25 * 60);
+  const [timerRunning, setTimerRunning] = useState(false);
+  const [assistantPrompt, setAssistantPrompt] = useState("");
+  const [assistantOutput, setAssistantOutput] = useState("");
+  const [docTitle, setDocTitle] = useState("");
+  const [docBody, setDocBody] = useState("");
+  const [selectedDoc, setSelectedDoc] = useState("");
+  const [notice, setNotice] = useState("Vos données restent enregistrées sur cet appareil.");
 
   useEffect(() => {
-    const saved = readDrafts();
-    setDrafts(saved);
-    if (saved[0]) { setActiveId(saved[0].id); setTitle(saved[0].title); setBody(saved[0].body); }
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<AppData>;
+        setData({ notes: parsed.notes ?? [], tasks: parsed.tasks ?? [], events: parsed.events ?? [], docs: parsed.docs ?? [] });
+      } else {
+        const old = JSON.parse(localStorage.getItem(OLD_KEY) || "[]") as Doc[];
+        setData({ ...initialData, docs: Array.isArray(old) ? old : [] });
+      }
+    } catch { setNotice("Impossible de lire les anciennes données locales."); }
     setReady(true);
   }, []);
 
   useEffect(() => {
     if (!ready) return;
-    const timer = window.setTimeout(() => {
-      try {
-        if (!activeId && !title.trim() && !body.trim()) return;
-        const id = activeId || makeId();
-        const nextDraft: Draft = { id, title: title.trim() || "Document sans titre", body, updatedAt: new Date().toISOString() };
-        const next = [nextDraft, ...drafts.filter((draft) => draft.id !== id)];
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-        setDrafts(next);
-        if (!activeId) setActiveId(id);
-        setNotice("Toutes les modifications sont enregistrées localement.");
-      } catch {
-        setNotice("Enregistrement impossible : le stockage du navigateur est peut-être plein ou désactivé.");
-      }
-    }, 650);
-    return () => window.clearTimeout(timer);
-  }, [ready, activeId, title, body]);
+    try { localStorage.setItem(KEY, JSON.stringify(data)); }
+    catch { setNotice("Stockage presque plein : exportez une sauvegarde."); }
+  }, [data, ready]);
 
-  const words = useMemo(() => body.trim() ? body.trim().split(/\s+/u).length : 0, [body]);
-  const charactersWithoutSpaces = useMemo(() => body.replace(/\s/gu, "").length, [body]);
-  const paragraphs = useMemo(() => body.trim() ? body.trim().split(/\n\s*\n/u).length : 0, [body]);
-  const readingMinutes = Math.max(1, Math.ceil(words / 200));
-  const filtered = useMemo(() => drafts.filter((draft) =>
-    (draft.title + " " + draft.body).toLocaleLowerCase("fr").includes(query.toLocaleLowerCase("fr"))
-  ), [drafts, query]);
+  useEffect(() => {
+    if (!timerRunning) return;
+    const id = window.setInterval(() => setSecondsLeft(s => {
+      if (s <= 1) { setTimerRunning(false); setNotice("Session terminée. Bravo pour votre concentration !"); return 0; }
+      return s - 1;
+    }), 1000);
+    return () => window.clearInterval(id);
+  }, [timerRunning]);
 
-  function createDraft(template = templates[0]) {
-    setActiveId("");
-    setTitle(template.title);
-    setBody(template.body);
-    setNotice("Nouveau document : vos modifications seront enregistrées automatiquement.");
-    setTemplateOpen(false);
-  }
-  function duplicateDraft(draft: Draft) {
-    const copy = { ...draft, id: makeId(), title: `${draft.title} (copie)`, updatedAt: new Date().toISOString() };
-    const next = [copy, ...drafts];
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { setNotice("Copie impossible : stockage indisponible."); return; }
-    setDrafts(next); setActiveId(copy.id); setTitle(copy.title); setBody(copy.body);
-    setNotice("Document dupliqué.");
-  }
-  function exportLibrary() {
-    const blob = new Blob([JSON.stringify({ app: "Mivoraly", version: 1, exportedAt: new Date().toISOString(), drafts }, null, 2)], { type: "application/json;charset=utf-8" });
-    const url = URL.createObjectURL(blob); const anchor = document.createElement("a");
-    anchor.href = url; anchor.download = "mivoraly-sauvegarde.json"; document.body.appendChild(anchor); anchor.click(); anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000); setNotice("Sauvegarde de la bibliothèque téléchargée.");
-  }
-  function importLibrary(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]; if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(String(reader.result));
-        const incoming = Array.isArray(parsed) ? parsed : parsed.drafts;
-        if (!Array.isArray(incoming)) throw new Error("format");
-        const valid = incoming.filter((item): item is Draft => !!item && typeof item.title === "string" && typeof item.body === "string").map((item) => ({ id: typeof item.id === "string" ? item.id : makeId(), title: item.title, body: item.body, updatedAt: typeof item.updatedAt === "string" ? item.updatedAt : new Date().toISOString() }));
-        const merged = [...valid, ...drafts.filter((old) => !valid.some((item) => item.id === old.id))];
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged)); setDrafts(merged);
-        if (valid[0]) { setActiveId(valid[0].id); setTitle(valid[0].title); setBody(valid[0].body); }
-        setNotice(`${valid.length} document(s) importé(s).`);
-      } catch { setNotice("Fichier invalide : choisissez une sauvegarde Mivoraly JSON."); }
-      event.target.value = "";
-    };
-    reader.readAsText(file);
-  }
-  function openDraft(draft: Draft) {
-    setActiveId(draft.id); setTitle(draft.title); setBody(draft.body);
-    setNotice("Document ouvert.");
-  }
-  function deleteDraft(id: string) {
-    const next = drafts.filter((draft) => draft.id !== id);
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch {}
-    setDrafts(next);
-    if (activeId === id) {
-      const first = next[0];
-      setActiveId(first?.id || ""); setTitle(first?.title || ""); setBody(first?.body || "");
-    }
-    setNotice("Document supprimé de cet appareil.");
-  }
-  async function copyText() {
-    try { await navigator.clipboard.writeText(body); setNotice("Texte copié dans le presse-papiers."); }
-    catch { setNotice("Copie indisponible : sélectionnez le texte et utilisez Ctrl+C ou ⌘C."); }
-  }
-  function downloadText(format: "txt" | "md" | "html") {
-    const safeTitle = (title.trim() || "document").replace(/[^a-z0-9-_]/gi, "-");
-    const safeDocumentTitle = escapeHtml(title.trim() || "Document sans titre");
-    const htmlBody = escapeHtml(body).replace(/\n/g, "<br>\n");
-    const content = format === "md" ? `# ${title.trim() || "Document sans titre"}\n\n${body}`
-      : format === "html" ? `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safeDocumentTitle}</title><style>body{max-width:800px;margin:48px auto;padding:0 24px;font:16px/1.8 system-ui;color:#222}h1{line-height:1.2}</style></head><body><h1>${safeDocumentTitle}</h1><p>${htmlBody}</p></body></html>`
-      : body;
-    const blob = new Blob([content], { type: format === "html" ? "text/html;charset=utf-8" : "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url; anchor.download = `${safeTitle}.${format}`;
-    document.body.appendChild(anchor); anchor.click(); anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setNotice(`Fichier .${format} téléchargé.`);
-  }
-  function replaceAllText() {
-    if (!findText) { setNotice("Saisissez le texte à rechercher."); return; }
-    const count = body.split(findText).length - 1;
-    if (!count) { setNotice("Aucune occurrence trouvée."); return; }
-    setBody(body.split(findText).join(replaceText));
-    setNotice(`${count} remplacement(s) effectué(s).`);
-  }
-  function sortLines() { setBody(body.split("\n").sort((a,b) => a.localeCompare(b,"fr")).join("\n")); setNotice("Lignes triées par ordre alphabétique."); }
-  function reverseLines() { setBody(body.split("\n").reverse().join("\n")); setNotice("Ordre des lignes inversé."); }
-  function transform(action: "trim" | "spaces" | "upper" | "lower" | "bullets" | "title" | "sentence" | "blank" | "number" | "reverseText" | "dedupe" | "quote" | "checklist" | "date" | "paragraphs" | "clear") {
-    if (action === "trim") setBody(body.split("\n").map((line) => line.trim()).join("\n"));
-    if (action === "spaces") setBody(body.replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n"));
-    if (action === "upper") setBody(body.toLocaleUpperCase("fr"));
-    if (action === "lower") setBody(body.toLocaleLowerCase("fr"));
-    if (action === "bullets") setBody(body.split("\n").map((line) => line.trim() ? (line.trim().startsWith("- ") ? line : `- ${line.trim()}`) : line).join("\n"));
-    if (action === "title") setBody(body.toLocaleLowerCase("fr-FR").replace(/(^|[\s'’-])([\p{L}\p{N}])/gu, (_, sep, letter) => sep + letter.toLocaleUpperCase("fr-FR")));
-    if (action === "sentence") setBody(body.toLocaleLowerCase("fr-FR").replace(/(^|[.!?]\s+)([\p{L}])/gu, (_, sep, letter) => sep + letter.toLocaleUpperCase("fr-FR")));
-    if (action === "blank") setBody(body.split("\n").filter((line) => line.trim()).join("\n"));
-    if (action === "number") setBody(body.split("\n").map((line, i) => `${i + 1}. ${line}`).join("\n"));
-    if (action === "reverseText") setBody([...body].reverse().join(""));
-    if (action === "dedupe") { const seen = new Set<string>(); setBody(body.split("\n").filter((line) => { const key = line.trim(); if (!key || seen.has(key)) return !key; seen.add(key); return true; }).join("\n")); }
-    if (action === "quote") setBody(body.split("\n").map((line) => line.trim() ? "> " + line : line).join("\n"));
-    if (action === "checklist") setBody(body.split("\n").map((line) => line.trim() ? (line.trim().startsWith("- [ ]") ? line : "- [ ] " + line.trim()) : line).join("\n"));
-    if (action === "date") setBody(body + (body && !body.endsWith("\n") ? "\n" : "") + new Date().toLocaleDateString("fr-FR"));
-    if (action === "paragraphs") setBody(body.split(/\n+/).map((p) => p.trim()).filter(Boolean).join("\n\n"));
-    if (action === "clear") { setBody(""); setTitle(""); }
-    setNotice("Modification appliquée. Enregistrement automatique en cours…");
-  }
-  async function askAssistant() {
-    const endpoint = process.env.NEXT_PUBLIC_MIVORALY_AI_ENDPOINT;
-    if (!endpoint) {
-      setAiReply("L'assistant est prêt côté interface, mais son serveur IA sécurisé n'est pas encore connecté. Mivoraly est actuellement hébergé sur GitHub Pages, qui ne peut pas protéger une clé API secrète.");
-      return;
-    }
-    if (!aiPrompt.trim()) { setAiReply("Écrivez une consigne pour commencer."); return; }
-    setAiBusy(true); setAiReply("");
-    try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: aiPrompt.trim(), document: { title, content: body } }),
-      });
-      if (!response.ok) throw new Error("service");
-      const data: { text?: string; reply?: string } = await response.json();
-      setAiReply(data.text || data.reply || "Le service IA n'a pas renvoyé de réponse lisible.");
-    } catch {
-      setAiReply("Impossible de joindre le service IA. Vérifiez la configuration du serveur et réessayez.");
-    } finally { setAiBusy(false); }
-  }
-  const active = drafts.find((draft) => draft.id === activeId);
+  const activeNote = data.notes.find(n => n.id === selectedNote);
+  const filteredNotes = useMemo(() => data.notes.filter(n => (n.title + " " + n.body).toLocaleLowerCase("fr").includes(search.toLocaleLowerCase("fr"))), [data.notes, search]);
+  const pending = data.tasks.filter(t => !t.done);
+  const todayEvents = data.events.filter(e => e.date === today()).sort((a,b) => a.time.localeCompare(b.time));
+  const completed = data.tasks.filter(t => t.done).length;
 
-  return <main className="workspace-shell min-h-screen bg-[#0a0b11] text-white">
-    {!embedded && <header className="sticky top-0 z-30 border-b border-white/10 bg-[#10121b]/95 backdrop-blur-xl">
-      <div className="mx-auto flex h-[68px] max-w-[1500px] items-center justify-between gap-3 px-4 md:px-8">
-        <div className="flex items-center gap-3"><Link href="/" aria-label="Retour à l'accueil" className="grid h-9 w-9 place-items-center rounded-xl border border-black/10 bg-white hover:bg-[#edf4df]"><ArrowLeft size={17}/></Link><Link href="/" className="text-xl font-black tracking-tight">mivoraly<span className="text-[#8cb63d]">.</span></Link><span className="hidden rounded-full bg-[#eaf2dd] px-3 py-1 text-[9px] font-black tracking-wider text-[#55752a] sm:inline">ESPACE DE TRAVAIL</span></div>
-        <div className="flex items-center gap-3"><span className="hidden items-center gap-1.5 text-[10px] text-[#788174] md:flex"><span className="h-1.5 w-1.5 rounded-full bg-[#83ae42]"/>{notice}</span><button onClick={() => downloadText("txt")} className="inline-flex items-center gap-2 rounded-full bg-[#172019] px-4 py-2.5 text-[11px] font-bold text-white hover:bg-[#344336]"><Download size={13}/> Exporter</button></div>
+  function update(patch: Partial<AppData>) { setData(prev => ({ ...prev, ...patch })); }
+  function newNote() {
+    const note: Note = { id: uid(), title: "Nouvelle note", body: "", color: colors[data.notes.length % colors.length], updatedAt: new Date().toISOString() };
+    update({ notes: [note, ...data.notes] }); setSelectedNote(note.id); setNoteTitle(note.title); setNoteBody("");
+    setTab("notes");
+  }
+  function openNote(note: Note) { setSelectedNote(note.id); setNoteTitle(note.title); setNoteBody(note.body); }
+  function saveNote() {
+    if (!selectedNote) return;
+    update({ notes: data.notes.map(n => n.id === selectedNote ? { ...n, title: noteTitle || "Note sans titre", body: noteBody, updatedAt: new Date().toISOString() } : n) });
+    setNotice("Note enregistrée.");
+  }
+  function removeNote(id: string) {
+    update({ notes: data.notes.filter(n => n.id !== id) });
+    if (selectedNote === id) { setSelectedNote(""); setNoteTitle(""); setNoteBody(""); }
+  }
+  function addTask() {
+    if (!taskInput.trim()) return;
+    update({ tasks: [{ id: uid(), title: taskInput.trim(), done: false, due: today(), priority: "Normale" }, ...data.tasks] });
+    setTaskInput("");
+  }
+  function addEvent() {
+    if (!eventTitle.trim()) return;
+    update({ events: [...data.events, { id: uid(), title: eventTitle.trim(), date: eventDate, time: eventTime, color: colors[data.events.length % colors.length] }] });
+    setEventTitle("");
+    setNotice("Événement ajouté au calendrier.");
+  }
+  function createDoc() {
+    const doc: Doc = { id: uid(), title: "Document sans titre", body: "", updatedAt: new Date().toISOString() };
+    update({ docs: [doc, ...data.docs] }); setSelectedDoc(doc.id); setDocTitle(doc.title); setDocBody(""); setTab("documents");
+  }
+  function saveDoc() {
+    if (!selectedDoc) return;
+    update({ docs: data.docs.map(d => d.id === selectedDoc ? { ...d, title: docTitle || "Document sans titre", body: docBody, updatedAt: new Date().toISOString() } : d) });
+    setNotice("Document enregistré.");
+  }
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify({ app: "Mivoraly", exportedAt: new Date().toISOString(), data }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "mivoraly-sauvegarde.json"; a.click(); URL.revokeObjectURL(url);
+    setNotice("Sauvegarde téléchargée.");
+  }
+  function doAssistant() {
+    const prompt = assistantPrompt.trim();
+    if (!prompt) { setAssistantOutput("Écrivez votre demande pour commencer."); return; }
+    setAssistantOutput("L'interface de l'assistant est prête, mais aucun moteur d'intelligence artificielle n'est encore connecté au site. Je ne vais pas inventer une réponse IA. En attendant, vous pouvez utiliser les modèles de notes, les outils de texte et l'organisation intégrés. Une connexion IA sécurisée nécessitera un serveur dédié.");
+  }
+  function calculate() {
+    try { const result = safeCalculate(calcInput); setCalcResult(String(Number(result.toFixed(10)))); }
+    catch { setCalcResult("Erreur"); }
+  }
+  const monthDays = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const firstDay = (new Date(month.getFullYear(), month.getMonth(), 1).getDay() + 6) % 7;
+  const monthKey = `${month.getFullYear()}-${String(month.getMonth()+1).padStart(2,"0")}`;
+  const monthEvents = data.events.filter(e => e.date.startsWith(monthKey));
+  const fmtTime = (n: number) => `${String(Math.floor(n/60)).padStart(2,"0")}:${String(n%60).padStart(2,"0")}`;
+  const button = "inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-3 py-2.5 text-sm text-white/80 transition hover:border-violet-400/40 hover:bg-white/[.08]";
+  const primary = "inline-flex items-center justify-center gap-2 rounded-xl bg-[#c5f47c] px-4 py-2.5 text-sm font-bold text-[#101117] transition hover:bg-[#d5ff91]";
+  const panel = "rounded-2xl border border-white/[.09] bg-[#12131b] p-5 shadow-[0_16px_50px_rgba(0,0,0,.18)]";
+  const input = "w-full rounded-xl border border-white/10 bg-[#0c0d13] px-4 py-3 text-sm text-white outline-none placeholder:text-white/25 focus:border-violet-400/60";
+  const heading = (title: string, sub: string) => <div className="mb-6"><p className="text-[10px] font-black tracking-[.2em] text-[#c5f47c]">MIVORALY / ESPACE DE TRAVAIL</p><h1 className="mt-2 text-3xl font-black tracking-tight text-white">{title}</h1><p className="mt-2 text-sm text-white/45">{sub}</p></div>;
+
+  return <main className="min-h-screen bg-[#090a10] text-white">
+    <div className="fixed inset-0 -z-0 pointer-events-none bg-[radial-gradient(ellipse_at_10%_0%,rgba(139,92,246,.13),transparent_35%),radial-gradient(ellipse_at_95%_15%,rgba(197,244,124,.07),transparent_28%)]" />
+    <header className="sticky top-0 z-40 border-b border-white/[.08] bg-[#0b0c12]/90 backdrop-blur-xl">
+      <div className="mx-auto flex h-[68px] max-w-[1600px] items-center justify-between px-4 md:px-7">
+        <div className="flex items-center gap-3"><button className={button+" lg:hidden"} onClick={()=>setMobileMenu(!mobileMenu)} aria-label="Ouvrir le menu">{mobileMenu?<X size={18}/>:<Menu size={18}/>}</button><a href="/Mivoraly/" className="text-xl font-black tracking-tight">mivoraly<span className="text-[#c5f47c]">.</span></a><span className="hidden rounded-full border border-violet-400/20 bg-violet-400/10 px-3 py-1 text-[9px] font-black tracking-widest text-violet-200 sm:inline">PRODUCTIVITY SUITE</span></div>
+        <div className="flex items-center gap-2"><span className="hidden text-xs text-white/35 sm:block">{new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})}</span><button className={button} onClick={exportBackup}><Download size={15}/><span className="hidden sm:inline">Sauvegarder</span></button></div>
       </div>
-    </header>}
-
-    <div className={`mx-auto grid max-w-[1500px] gap-4 px-3 py-4 md:grid-cols-[290px_minmax(0,1fr)] md:px-7 md:py-7 ${embedded ? "md:py-8" : ""}`}>
-      <aside className="rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
-        <div className="flex items-center justify-between"><div><p className="text-[9px] font-black tracking-[.18em] text-[#929b8d]">VOTRE BIBLIOTHÈQUE</p><h2 className="mt-1 text-lg font-black">Mes documents</h2></div><button onClick={() => createDraft()} aria-label="Créer un document" className="grid h-9 w-9 place-items-center rounded-xl bg-[#eaf2dd] text-[#55752a] hover:bg-[#dcebbf]"><FilePlus2 size={17}/></button></div>
-        <div className="relative mt-5"><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#98a092]"/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher un document…" className="w-full rounded-xl border border-black/10 bg-[#fafbf8] py-2.5 pl-9 pr-3 text-xs outline-none focus:border-[#9dbb72]"/></div>
-        <div className="relative mt-3"><button onClick={() => setTemplateOpen(!templateOpen)} className="flex w-full items-center justify-between rounded-xl bg-[#172019] px-3 py-3 text-xs font-bold text-white hover:bg-[#344336]"><span className="flex items-center gap-2"><FilePlus2 size={14}/> Nouveau document</span><ChevronDown size={14}/></button>
-          {templateOpen && <div className="absolute left-0 right-0 top-full z-20 mt-2 overflow-hidden rounded-xl border border-black/10 bg-white p-1 shadow-xl">{templates.map((template) => <button key={template.name} onClick={() => createDraft(template)} className="block w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold hover:bg-[#f1f5e9]">{template.name}</button>)}</div>}
-        </div>
-        <div className="mt-5 grid grid-cols-2 gap-2"><button onClick={exportLibrary} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-black/10 px-2 py-2 text-[10px] font-bold"><Download size={12}/> Sauvegarder</button><label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-black/10 px-2 py-2 text-[10px] font-bold"><FileUp size={12}/> Importer<input type="file" accept="application/json,.json" onChange={importLibrary} className="hidden"/></label></div>
-        <div className="mt-6 flex items-center justify-between"><p className="text-[9px] font-black tracking-[.15em] text-[#9ba395]">RÉCENTS</p><span className="text-[10px] text-[#9ba395]">{filtered.length} document(s)</span></div>
-        <div className="mt-2 space-y-1">
-          {filtered.map((draft) => <div key={draft.id} className={`group flex items-center gap-1 rounded-xl p-2 ${activeId === draft.id ? "bg-[#eff4e7]" : "hover:bg-[#f7f8f4]"}`}>
-            <button onClick={() => openDraft(draft)} className="min-w-0 flex-1 text-left"><span className="block truncate text-xs font-bold">{draft.title}</span><span className="mt-1 block text-[9px] text-[#92998e]">{new Date(draft.updatedAt).toLocaleDateString("fr-FR")}</span></button>
-            <button onClick={() => duplicateDraft(draft)} aria-label={`Dupliquer ${draft.title}`} title="Dupliquer" className="rounded-lg p-2 text-[#a0a79b] hover:bg-white"><CopyPlus size={13}/></button><button onClick={() => deleteDraft(draft.id)} aria-label={`Supprimer ${draft.title}`} className="rounded-lg p-2 text-[#a0a79b] hover:bg-white hover:text-red-600"><Trash2 size={13}/></button>
-          </div>)}
-          {ready && filtered.length === 0 && <p className="rounded-xl bg-[#f7f8f4] p-3 text-[10px] leading-5 text-[#899184]">{query ? "Aucun résultat pour cette recherche." : "Votre bibliothèque est vide. Créez un document pour commencer."}</p>}
-        </div>
-        <div className="mt-7 rounded-xl border border-[#e5ebdc] bg-[#f7f9f2] p-3"><div className="flex items-center gap-2 text-[11px] font-black"><Sparkles size={14} className="text-[#789a43]"/> À propos de l'espace</div><p className="mt-2 text-[10px] leading-5 text-[#737d69]">Vos textes sont enregistrés automatiquement dans le stockage de ce navigateur. Ils ne sont pas synchronisés avec un compte en ligne.</p></div>
+    </header>
+    <div className="relative z-10 mx-auto flex max-w-[1600px]">
+      <aside className={`${mobileMenu ? "fixed inset-y-[68px] left-0 z-40 flex w-[280px] shadow-2xl" : "hidden"} w-[250px] shrink-0 border-r border-white/[.07] bg-[#0c0d14] p-4 lg:sticky lg:top-[68px] lg:flex lg:h-[calc(100vh-68px)] lg:flex-col`}>
+        <div className="mb-5 px-3 pt-3"><p className="text-[9px] font-black tracking-[.2em] text-white/30">MENU PRINCIPAL</p></div>
+        {["ESPACE","OUTILS"].map(group=><div key={group} className="mb-5"><p className="mb-2 px-3 text-[9px] font-bold tracking-[.18em] text-white/25">{group}</p><div className="space-y-1">{nav.filter(n=>n.group===group).map(item=>{const Icon=item.icon;return <button key={item.id} onClick={()=>{setTab(item.id);setMobileMenu(false);}} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition ${tab===item.id?"bg-violet-400/15 font-semibold text-violet-200":"text-white/55 hover:bg-white/[.04] hover:text-white"}`}><Icon size={17}/>{item.label}{item.id==="tasks"&&pending.length>0&&<span className="ml-auto rounded-full bg-[#c5f47c]/15 px-2 py-0.5 text-[10px] text-[#c5f47c]">{pending.length}</span>}</button>})}</div></div>)}
+        <div className="mt-auto rounded-2xl border border-[#c5f47c]/15 bg-[#c5f47c]/[.05] p-4"><div className="mb-2 flex items-center gap-2 text-[#c5f47c]"><Save size={15}/><span className="text-xs font-bold">Données personnelles</span></div><p className="text-[11px] leading-5 text-white/40">Enregistrées dans le navigateur de cet appareil. Pensez à télécharger une sauvegarde.</p></div>
       </aside>
-
-      <section className="min-h-[76vh] rounded-2xl border border-black/10 bg-white p-4 shadow-sm md:p-8">
-        <div className="mx-auto max-w-[900px]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/5 pb-5"><div><p className="text-[9px] font-black tracking-[.18em] text-[#929b8d]">ATELIER DE RÉDACTION</p><p className="mt-1 text-[11px] text-[#8b9387]">{active ? "Document enregistré" : "Nouveau document"} · sauvegarde automatique</p></div><div className="flex flex-wrap gap-2"><button onClick={copyText} className="inline-flex items-center gap-1.5 rounded-full border border-black/10 px-3 py-2 text-[10px] font-bold hover:bg-[#f5f7f1]"><Copy size={12}/> Copier</button><button onClick={() => downloadText("md")} className="inline-flex items-center gap-1.5 rounded-full border border-black/10 px-3 py-2 text-[10px] font-bold hover:bg-[#f5f7f1]"><Download size={12}/> Markdown</button><button onClick={() => downloadText("html")} className="inline-flex items-center gap-1.5 rounded-full border border-black/10 px-3 py-2 text-[10px] font-bold hover:bg-[#f5f7f1]"><Download size={12}/> HTML</button></div></div>
-          <input aria-label="Titre du document" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Titre de votre document" className="mb-5 mt-7 w-full border-0 bg-transparent text-3xl font-black tracking-[-.055em] outline-none placeholder:text-[#c2c8bc] md:text-4xl"/>
-          <textarea lang="fr" spellCheck={true} aria-label="Contenu du document" value={body} onChange={(e) => setBody(e.target.value)} placeholder={"Écrivez librement…\n\nVous pouvez partir d'une page blanche ou utiliser un modèle : email, compte rendu, plan de projet ou carnet d'idées."} className="min-h-[48vh] w-full resize-y border-0 bg-transparent text-[14px] leading-8 text-[#303a31] outline-none placeholder:text-[#b0b8aa]"/>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-black/5 pt-4 text-[10px] text-[#92998e]"><span className="flex flex-wrap gap-x-3 gap-y-1">{words} mot{words > 1 ? "s" : ""} · {body.length} caractères · {charactersWithoutSpaces} sans espaces · {body.split("\n").length} lignes · {paragraphs} paragraphe{paragraphs > 1 ? "s" : ""} · {readingMinutes} min de lecture</span><span className="flex items-center gap-1.5"><Check size={12} className="text-[#7da342]"/>{notice}</span></div>
-
-<details className="mt-5 rounded-2xl border border-white/10 bg-[#171923] p-4 md:p-5"><summary className="cursor-pointer list-none text-xs font-black text-white">✦ Assistant IA Mivoraly <span className="ml-2 text-[9px] font-medium text-white/40">— Connexion à finaliser</span></summary><div className="mt-4">
-            <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-2 text-sm font-black"><Sparkles size={17} className="text-[#c5f47c]"/> Assistant IA Mivoraly</div><span className="rounded-full border border-white/10 bg-white/[.06] px-3 py-1 text-[9px] font-bold text-white/55">{aiEndpointConfigured ? "Connexion configurée" : "Connexion à finaliser"}</span></div>
-            <p className="mt-2 text-[10px] leading-5 text-white/55">Demandez de reformuler, résumer, corriger ou développer votre document. Le contexte du document sera transmis au service IA lorsque le serveur sécurisé sera connecté.</p>
-            <textarea value={aiPrompt} onChange={(e) => setAiPrompt(e.target.value)} disabled={!aiEndpointConfigured || aiBusy} placeholder="Ex. : améliore le ton de ce texte et rends-le plus professionnel…" className="mt-4 min-h-[86px] w-full rounded-xl border border-white/10 bg-[#0e0f17] p-3 text-xs leading-6 text-white placeholder:text-white/30 disabled:opacity-60"/>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><span className="text-[9px] text-white/35">{aiEndpointConfigured ? "Votre texte reste dans cette session jusqu'à l'envoi." : "Le moteur IA n'est pas encore actif : aucune requête ni aucun paiement ne sera déclenché."}</span><button onClick={askAssistant} disabled={!aiEndpointConfigured || aiBusy} className="inline-flex items-center gap-2 rounded-full bg-[#c5f47c] px-4 py-2.5 text-[10px] font-black text-[#11131b] disabled:cursor-not-allowed disabled:opacity-40"><Sparkles size={13}/>{aiBusy ? "Réflexion…" : "Demander à l'IA"}</button></div>
-            {aiReply && <div role="status" className="mt-4 whitespace-pre-wrap rounded-xl border border-white/10 bg-black/20 p-3 text-xs leading-6 text-white/75">{aiReply}</div>}
-          </div></details>
-<details className="mt-5 rounded-2xl border border-white/10 bg-[#171923] p-4 md:p-5"><summary className="cursor-pointer list-none text-xs font-black text-white">✧ Outils de mise en forme <span className="ml-2 text-[9px] font-medium text-white/40">— Nettoyer, structurer et transformer</span></summary><div className="mt-4"><div className="flex items-center gap-2 text-xs font-black"><Wand2 size={15} className="text-[#789a43]"/> Outils de mise en forme</div><p className="mt-1 text-[10px] text-[#879080]">Actions locales sur votre texte — sans génération IA simulée.</p><div className="mt-4 flex flex-wrap gap-2">
-            <button onClick={() => transform("trim")} className="rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]">Nettoyer les espaces</button>
-            <button onClick={() => transform("spaces")} className="rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]">Réduire les blancs</button>
-            <button onClick={() => transform("bullets")} className="inline-flex items-center gap-1.5 rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]"><List size={12}/> Ajouter des puces</button>
-            <button onClick={() => transform("upper")} className="inline-flex items-center gap-1.5 rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]"><Type size={12}/> MAJUSCULES</button>
-            <button onClick={() => transform("lower")} className="rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]">minuscules</button>
-            <button onClick={() => transform("title")} className="rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]">Casse de titre</button>
-            <button onClick={() => transform("sentence")} className="rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]">Casse de phrase</button>
-            <button onClick={() => transform("blank")} className="rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]">Retirer lignes vides</button>
-            <button onClick={() => transform("number")} className="rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]">Numéroter les lignes</button>
-            <button onClick={() => transform("reverseText")} className="rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]">Inverser le texte</button>
-            <button onClick={() => transform("dedupe")} className="rounded-lg border border-white/10 bg-[#20212b] px-3 py-2 text-[10px] font-bold text-white">Supprimer les doublons</button>
-            <button onClick={() => transform("quote")} className="rounded-lg border border-white/10 bg-[#20212b] px-3 py-2 text-[10px] font-bold text-white">Mettre en citation</button>
-            <button onClick={() => transform("checklist")} className="rounded-lg border border-white/10 bg-[#20212b] px-3 py-2 text-[10px] font-bold text-white">Créer une checklist</button>
-            <button onClick={() => transform("date")} className="rounded-lg border border-white/10 bg-[#20212b] px-3 py-2 text-[10px] font-bold text-white">Insérer la date</button>
-            <button onClick={() => transform("paragraphs")} className="rounded-lg border border-white/10 bg-[#20212b] px-3 py-2 text-[10px] font-bold text-white">Aérer les paragraphes</button>
-            <button onClick={() => { if (window.confirm("Effacer le titre et tout le contenu de ce document ?")) transform("clear"); }} className="rounded-lg border border-red-400/20 bg-red-950/30 px-3 py-2 text-[10px] font-bold text-red-200">Vider le document</button>
-          </div></div></details>
-<details className="mt-5 rounded-2xl border border-white/10 bg-[#171923] p-4 md:p-5"><summary className="cursor-pointer list-none text-xs font-black text-white">⌕ Rechercher et remplacer <span className="ml-2 text-[9px] font-medium text-white/40">— Modifier plusieurs occurrences</span></summary><div className="mt-4"><div className="flex items-center gap-2 text-xs font-black"><Search size={15} className="text-[#a78bfa]"/> Rechercher et remplacer</div><div className="mt-3 grid gap-2 sm:grid-cols-2"><input value={findText} onChange={(e)=>setFindText(e.target.value)} placeholder="Texte à rechercher" className="rounded-lg border border-white/10 bg-[#101117] px-3 py-2 text-xs"/><input value={replaceText} onChange={(e)=>setReplaceText(e.target.value)} placeholder="Remplacer par…" className="rounded-lg border border-white/10 bg-[#101117] px-3 py-2 text-xs"/></div><button onClick={replaceAllText} className="mt-3 rounded-lg bg-[#c5f47c] px-4 py-2 text-[10px] font-black text-[#111]">Tout remplacer</button></div></details>
-<details className="mt-5 rounded-2xl border border-white/10 bg-[#171923] p-4 md:p-5"><summary className="cursor-pointer list-none text-xs font-black text-white">Organisation rapide <span className="ml-2 text-[9px] font-medium text-white/40">— Trier, inverser et dupliquer</span></summary><div className="mt-4"><div className="text-xs font-black">Organisation rapide</div><div className="mt-3 flex flex-wrap gap-2"><button onClick={sortLines} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold">Trier les lignes A → Z</button><button onClick={reverseLines} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold">Inverser les lignes</button><button onClick={()=>{setTitle(title.trim());setBody(body.trim());setNotice("Espaces en début et fin supprimés.");}} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold">Nettoyer début / fin</button><button onClick={()=>{setTitle("Copie de "+(title||"Document"));setActiveId("");setNotice("Copie créée : elle sera enregistrée séparément.");}} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold">Créer une copie</button></div></div></details>
-          <p className="mt-5 text-center text-[9px] leading-5 text-[#a0a79b]">Mivoraly · Fonctions locales. Les documents restent enregistrés dans ce navigateur ; l’IA, les comptes et les paiements ne sont pas encore connectés.</p>
-        </div>
+      <section className="min-w-0 flex-1 p-4 pb-16 md:p-8 lg:p-10">
+        {tab==="overview"&&<>{heading("Votre espace, sans limites.", "Tout ce dont vous avez besoin pour organiser vos idées, votre temps et votre travail.")}<div className="mb-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[{label:"Notes",value:data.notes.length,icon:NotebookPen,color:"text-violet-300"},{label:"Tâches à faire",value:pending.length,icon:ListTodo,color:"text-[#c5f47c]"},{label:"Événements",value:data.events.length,icon:CalendarDays,color:"text-blue-300"},{label:"Documents",value:data.docs.length,icon:FileText,color:"text-pink-300"}].map(x=>{const Icon=x.icon;return <div key={x.label} className={panel+" flex items-center gap-4"}><div className="grid h-11 w-11 place-items-center rounded-xl bg-white/[.05]"><Icon size={20} className={x.color}/></div><div><p className="text-2xl font-black">{x.value}</p><p className="text-xs text-white/40">{x.label}</p></div></div>})}</div><div className="mb-7 grid gap-5 xl:grid-cols-[1.25fr_.75fr]"><div className={panel}><div className="mb-5 flex items-center justify-between"><div><h2 className="font-bold">Accès rapide</h2><p className="mt-1 text-xs text-white/40">Lancez votre prochain espace de travail.</p></div><WandSparkles className="text-[#c5f47c]" size={20}/></div><div className="grid gap-3 sm:grid-cols-2">{[{label:"Prendre une note",desc:"Capturez une idée en quelques secondes",icon:NotebookPen,action:newNote},{label:"Ajouter une tâche",desc:"Organisez vos priorités",icon:CheckSquare,action:()=>setTab("tasks")},{label:"Ouvrir le calendrier",desc:"Visualisez votre mois",icon:CalendarDays,action:()=>setTab("calendar")},{label:"Faire un calcul",desc:"Calculatrice intégrée",icon:Calculator,action:()=>setTab("calculator")},{label:"Créer un document",desc:"Rédigez et exportez",icon:FileText,action:createDoc},{label:"Session de concentration",desc:"Lancez un minuteur",icon:Timer,action:()=>setTab("focus")}].map(x=>{const Icon=x.icon;return <button key={x.label} onClick={x.action} className="flex items-center gap-3 rounded-xl border border-white/[.07] bg-white/[.025] p-4 text-left transition hover:border-violet-400/40 hover:bg-white/[.05]"><Icon size={20} className="shrink-0 text-violet-300"/><span><b className="block text-sm">{x.label}</b><small className="mt-1 block text-[11px] text-white/35">{x.desc}</small></span><ArrowUpRight size={14} className="ml-auto text-white/25"/></button>})}</div></div><div className={panel}><div className="mb-4 flex items-center justify-between"><h2 className="font-bold">Aujourd'hui</h2><span className="text-[10px] text-white/35">{dateLabel(today())}</span></div><p className="mb-3 text-xs font-semibold text-white/50">À faire · {pending.length}</p>{pending.slice(0,4).map(t=><button key={t.id} onClick={()=>update({tasks:data.tasks.map(x=>x.id===t.id?{...x,done:true}:x)})} className="mb-2 flex w-full items-center gap-3 text-left text-sm text-white/75"><span className="h-4 w-4 rounded-md border border-white/20"/><span className="flex-1 truncate">{t.title}</span><Check size={14} className="text-white/20"/></button>)}{pending.length===0&&<p className="mb-4 text-xs text-white/35">Aucune tâche en attente. Profitez-en !</p>}<div className="my-4 border-t border-white/[.07]"/><p className="mb-3 text-xs font-semibold text-white/50">Agenda du jour</p>{todayEvents.map(e=><div key={e.id} className="mb-2 flex gap-3 text-sm"><span className="text-[#c5f47c]">{e.time}</span><span className="text-white/70">{e.title}</span></div>)}{todayEvents.length===0&&<p className="text-xs text-white/35">Rien de prévu aujourd'hui.</p>}</div></div><div className={panel}><div className="mb-4 flex items-center justify-between"><h2 className="font-bold">Vos dernières notes</h2><button className="text-xs text-violet-300" onClick={()=>setTab("notes")}>Voir toutes les notes →</button></div><div className="grid gap-3 md:grid-cols-3">{data.notes.slice(0,3).map(n=><button key={n.id} onClick={()=>{openNote(n);setTab("notes");}} className="rounded-xl border border-white/[.07] bg-white/[.025] p-4 text-left"><span className="mb-3 block h-1 w-10 rounded-full" style={{background:n.color}}/><b className="block truncate text-sm">{n.title}</b><p className="mt-2 line-clamp-2 text-xs leading-5 text-white/40">{n.body||"Note vide"}</p></button>)}{data.notes.length===0&&<p className="text-sm text-white/35">Vos notes apparaîtront ici. Créez votre première note.</p>}</div></div></>}
+        {tab==="notes"&&<>{heading("Notes & idées", "Un carnet numérique pour capturer, retrouver et développer vos idées.")}<div className="grid gap-5 xl:grid-cols-[300px_1fr]"><div className={panel}><button className={primary+" mb-4 w-full"} onClick={newNote}><Plus size={16}/> Nouvelle note</button><div className="relative mb-3"><Search size={15} className="absolute left-3 top-3 text-white/30"/><input className={input+" pl-9"} placeholder="Rechercher…" value={search} onChange={e=>setSearch(e.target.value)}/></div><div className="space-y-2">{filteredNotes.map(n=><button key={n.id} onClick={()=>openNote(n)} className={`w-full rounded-xl border p-3 text-left ${selectedNote===n.id?"border-violet-400/40 bg-violet-400/10":"border-white/[.06] bg-white/[.02]"}`}><span className="mb-2 block h-1 w-8 rounded-full" style={{background:n.color}}/><b className="block truncate text-sm">{n.title}</b><small className="mt-1 block text-[10px] text-white/35">{new Date(n.updatedAt).toLocaleDateString("fr-FR")}</small></button>)}{filteredNotes.length===0&&<p className="py-5 text-center text-xs text-white/30">Aucune note pour le moment.</p>}</div></div><div className={panel}>{selectedNote?<><div className="mb-4 flex items-center justify-between"><span className="text-[10px] font-bold tracking-widest text-[#c5f47c]">ÉDITEUR DE NOTE</span><div className="flex gap-2"><button className={button} onClick={()=>{navigator.clipboard?.writeText(noteBody);setNotice("Note copiée.")}}><Copy size={14}/></button><button className={button+" text-red-300"} onClick={()=>removeNote(selectedNote)}><Trash2 size={14}/></button></div></div><input className="mb-3 w-full border-b border-white/10 bg-transparent pb-3 text-xl font-bold outline-none placeholder:text-white/25" value={noteTitle} onChange={e=>setNoteTitle(e.target.value)} placeholder="Titre de la note"/><textarea className="min-h-[420px] w-full resize-y bg-transparent text-sm leading-7 text-white/80 outline-none placeholder:text-white/25" value={noteBody} onChange={e=>setNoteBody(e.target.value)} onBlur={saveNote} placeholder="Écrivez librement…"/><div className="flex justify-end"><button className={primary} onClick={saveNote}><Save size={15}/> Enregistrer</button></div></>:<div className="grid min-h-[420px] place-items-center text-center"><div><NotebookPen size={34} className="mx-auto mb-4 text-violet-300"/><h3 className="font-bold">Votre espace d'idées</h3><p className="mt-2 text-sm text-white/35">Sélectionnez une note ou créez-en une nouvelle.</p><button className={primary+" mt-5"} onClick={newNote}><Plus size={15}/> Créer une note</button></div></div>}</div></div></>}
+        {tab==="tasks"&&<>{heading("Vos tâches", "Transformez vos objectifs en petites actions concrètes.")}<div className={panel+" mb-5"}><form onSubmit={e=>{e.preventDefault();addTask();}} className="flex flex-col gap-3 sm:flex-row"><input className={input} value={taskInput} onChange={e=>setTaskInput(e.target.value)} placeholder="Ajouter une nouvelle tâche…"/><button className={primary} type="submit"><Plus size={16}/> Ajouter</button></form></div><div className={panel}><div className="mb-4 flex items-center justify-between"><h2 className="font-bold">À faire</h2><span className="text-xs text-white/40">{pending.length} restante(s)</span></div>{data.tasks.map(t=><div key={t.id} className="flex items-center gap-3 border-b border-white/[.06] py-4 last:border-0"><button onClick={()=>update({tasks:data.tasks.map(x=>x.id===t.id?{...x,done:!x.done}:x)})} className={`grid h-5 w-5 shrink-0 place-items-center rounded-md border ${t.done?"border-[#c5f47c] bg-[#c5f47c] text-black":"border-white/25"}`}>{t.done&&<Check size={13}/>}</button><span className={`flex-1 text-sm ${t.done?"text-white/30 line-through":"text-white/80"}`}>{t.title}</span><span className="text-[10px] text-white/30">{t.due===today()?"Aujourd'hui":t.due}</span><button onClick={()=>update({tasks:data.tasks.filter(x=>x.id!==t.id)})} aria-label="Supprimer" className="p-2 text-white/25 hover:text-red-300"><Trash2 size={15}/></button></div>)}{data.tasks.length===0&&<p className="py-12 text-center text-sm text-white/35">Aucune tâche. Votre prochaine réussite commence ici.</p>}</div><div className="mt-4 flex items-center gap-3 text-xs text-white/40"><Target size={16} className="text-[#c5f47c]"/> {completed} tâche(s) terminée(s) au total.</div></>}
+        {tab==="calendar"&&<>{heading("Calendrier", "Planifiez vos rendez-vous et gardez une vue claire sur votre mois.")}<div className={panel}><div className="mb-6 flex items-center justify-between"><div><h2 className="text-xl font-bold capitalize">{month.toLocaleDateString("fr-FR",{month:"long",year:"numeric"})}</h2><p className="mt-1 text-xs text-white/35">{monthEvents.length} événement(s) ce mois-ci</p></div><div className="flex gap-2"><button className={button} onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))}><ChevronLeft size={17}/></button><button className={button} onClick={()=>setMonth(new Date(new Date().getFullYear(),new Date().getMonth(),1))}>Aujourd'hui</button><button className={button} onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))}><ChevronRight size={17}/></button></div></div><div className="grid grid-cols-7 gap-1">{["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"].map(d=><div key={d} className="py-2 text-center text-[10px] font-bold text-white/35">{d}</div>)}{Array.from({length:firstDay},(_,i)=><div key={"empty"+i}/>) }{Array.from({length:monthDays},(_,i)=>{const day=i+1;const date=`${month.getFullYear()}-${String(month.getMonth()+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;const ev=data.events.filter(e=>e.date===date);return <div key={date} className={`min-h-[76px] rounded-xl border p-2 ${date===today()?"border-[#c5f47c]/50 bg-[#c5f47c]/[.06]":"border-white/[.06] bg-white/[.015]"}`}><span className={`text-xs ${date===today()?"font-black text-[#c5f47c]":"text-white/60"}`}>{day}</span>{ev.slice(0,2).map(e=><div key={e.id} className="mt-1 truncate rounded px-1 py-0.5 text-[9px]" style={{background:e.color+"22",color:e.color}}>{e.time} {e.title}</div>)}{ev.length>2&&<small className="text-[9px] text-white/35">+{ev.length-2}</small>}</div>})}</div></div><div className="mt-5 grid gap-5 lg:grid-cols-[.8fr_1.2fr]"><div className={panel}><h3 className="mb-4 font-bold">Ajouter un événement</h3><form onSubmit={e=>{e.preventDefault();addEvent();}} className="space-y-3"><input className={input} value={eventTitle} onChange={e=>setEventTitle(e.target.value)} placeholder="Nom de l'événement"/><input className={input} type="date" value={eventDate} onChange={e=>setEventDate(e.target.value)}/><input className={input} type="time" value={eventTime} onChange={e=>setEventTime(e.target.value)}/><button className={primary+" w-full"}><CalendarPlus size={15}/> Ajouter au calendrier</button></form></div><div className={panel}><h3 className="mb-4 font-bold">Prochains événements</h3>{[...data.events].filter(e=>e.date>=today()).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,8).map(e=><div key={e.id} className="flex items-center gap-3 border-b border-white/[.06] py-3 last:border-0"><span className="h-2 w-2 rounded-full" style={{background:e.color}}/><div className="min-w-0 flex-1"><p className="truncate text-sm">{e.title}</p><p className="text-[10px] text-white/35">{dateLabel(e.date)} · {e.time}</p></div><button onClick={()=>update({events:data.events.filter(x=>x.id!==e.id)})} className="p-2 text-white/25 hover:text-red-300"><Trash2 size={14}/></button></div>)}{data.events.length===0&&<p className="text-sm text-white/35">Votre agenda est vide pour le moment.</p>}</div></div></>}
+        {tab==="calculator"&&<>{heading("Calculatrice", "Un outil rapide pour vos calculs du quotidien.")}<div className="mx-auto max-w-xl rounded-3xl border border-white/10 bg-[#12131b] p-5 shadow-2xl sm:p-8"><div className="mb-5 rounded-2xl bg-[#090a10] p-5 text-right"><p className="min-h-6 break-all text-sm text-white/35">{calcInput}</p><p className="mt-2 min-h-10 break-all text-3xl font-bold text-[#c5f47c]">{calcResult}</p></div><div className="grid grid-cols-4 gap-2">{["C","(",")","÷","7","8","9","×","4","5","6","-","1","2","3","+","%","0",".","⌫"].map(k=><button key={k} onClick={()=>{if(k==="C"){setCalcInput("0");setCalcResult("0");}else if(k==="⌫")setCalcInput(v=>v.length>1?v.slice(0,-1):"0");else setCalcInput(v=>v==="0"&&![".","+","-","×","÷","%"].includes(k)?k:v+k);}} className={`min-h-14 rounded-xl border border-white/[.07] text-lg font-semibold transition hover:bg-white/10 ${["÷","×","-","+","%"].includes(k)?"bg-violet-400/10 text-violet-200":"bg-white/[.03] text-white/80"}`}>{k}</button>)}<button onClick={calculate} className="col-span-4 min-h-14 rounded-xl bg-[#c5f47c] text-xl font-black text-[#101117]">=</button></div><p className="mt-4 text-center text-[10px] text-white/30">Les calculs sont effectués directement dans votre navigateur.</p></div></>}
+        {tab==="focus"&&<>{heading("Mode concentration", "Accordez-vous un temps dédié à une seule chose. Chaque session compte.")}<div className="mx-auto max-w-xl rounded-3xl border border-white/10 bg-[#12131b] p-8 text-center"><div className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-2xl bg-violet-400/10 text-violet-300"><Timer size={30}/></div><p className="text-xs font-bold tracking-[.2em] text-white/40">SESSION DE CONCENTRATION</p><div className="my-7 text-7xl font-black tracking-tight tabular-nums">{fmtTime(secondsLeft)}</div><div className="mb-7 flex justify-center gap-2">{[15,25,45,60].map(m=><button key={m} disabled={timerRunning} onClick={()=>{setFocusMinutes(m);setSecondsLeft(m*60);}} className={`rounded-xl border px-4 py-2 text-xs ${focusMinutes===m?"border-[#c5f47c]/50 bg-[#c5f47c]/10 text-[#c5f47c]":"border-white/10 text-white/50"}`}>{m} min</button>)}</div><div className="flex justify-center gap-3"><button className={primary+" min-w-32"} onClick={()=>setTimerRunning(v=>!v)}>{timerRunning?"Pause":"Démarrer"}</button><button className={button} onClick={()=>{setTimerRunning(false);setSecondsLeft(focusMinutes*60);}}><RotateCcw size={16}/> Réinitialiser</button></div><p className="mt-6 text-xs text-white/35">Conseil : éloignez les distractions et choisissez une seule priorité.</p></div></>}
+        {tab==="documents"&&<>{heading("Documents", "Rédigez, retrouvez et exportez vos contenus importants.")}<div className="grid gap-5 xl:grid-cols-[300px_1fr]"><div className={panel}><button className={primary+" mb-4 w-full"} onClick={createDoc}><Plus size={16}/> Nouveau document</button>{data.docs.map(d=><button key={d.id} onClick={()=>{setSelectedDoc(d.id);setDocTitle(d.title);setDocBody(d.body);}} className={`mb-2 w-full rounded-xl border p-3 text-left ${selectedDoc===d.id?"border-violet-400/40 bg-violet-400/10":"border-white/[.06]"}`}><b className="block truncate text-sm">{d.title}</b><small className="text-[10px] text-white/35">{new Date(d.updatedAt).toLocaleDateString("fr-FR")}</small></button>)}</div><div className={panel}>{selectedDoc?<><input className="mb-4 w-full border-b border-white/10 bg-transparent pb-3 text-xl font-bold outline-none" value={docTitle} onChange={e=>setDocTitle(e.target.value)}/><textarea className="min-h-[400px] w-full resize-y bg-transparent text-sm leading-7 text-white/80 outline-none" value={docBody} onChange={e=>setDocBody(e.target.value)} placeholder="Commencez à écrire…"/><div className="mt-4 flex flex-wrap justify-between gap-2"><button className={button+" text-red-300"} onClick={()=>{update({docs:data.docs.filter(d=>d.id!==selectedDoc)});setSelectedDoc("");}}><Trash2 size={14}/> Supprimer</button><div className="flex gap-2"><button className={button} onClick={()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([docBody],{type:"text/plain"}));a.download=(docTitle||"document")+".txt";a.click();URL.revokeObjectURL(a.href);}}><Download size={14}/> Exporter</button><button className={primary} onClick={saveDoc}><Save size={14}/> Enregistrer</button></div></div></>:<div className="grid min-h-[400px] place-items-center text-sm text-white/35">Sélectionnez un document ou créez-en un.</div>}</div></div></>}
+        {tab==="assistant"&&<>{heading("Assistant Mivoraly", "Un espace prévu pour vous aider à réfléchir, rédiger et avancer.")}<div className={panel+" mx-auto max-w-3xl"}><div className="mb-5 flex items-center gap-3"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-violet-400/10 text-violet-300"><Sparkles size={24}/></div><div><h2 className="font-bold">Votre assistant intelligent</h2><p className="text-xs text-white/40">Préparation de votre assistant personnel</p></div><span className="ml-auto rounded-full border border-amber-300/20 bg-amber-300/10 px-3 py-1 text-[9px] font-bold text-amber-200">IA À CONNECTER</span></div><textarea className={input+" min-h-40 resize-y"} value={assistantPrompt} onChange={e=>setAssistantPrompt(e.target.value)} placeholder="Exemple : aide-moi à organiser ma semaine, rédiger un email ou trouver des idées…"/><button className={primary+" mt-3"} onClick={doAssistant}><Sparkles size={15}/> Envoyer</button>{assistantOutput&&<div className="mt-5 rounded-xl border border-white/[.08] bg-white/[.03] p-4 text-sm leading-7 text-white/65">{assistantOutput}</div>}<div className="mt-6 rounded-xl border border-amber-300/15 bg-amber-300/[.04] p-4 text-xs leading-6 text-white/45"><Lightbulb size={16} className="mb-2 text-amber-200"/>Transparence : l'assistant n'est pas encore relié à un modèle IA. Il faudra connecter un service sécurisé côté serveur pour obtenir de vraies réponses générées. Cette page ne prétend pas simuler une IA fonctionnelle.</div></div></>}
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.07] pt-5 text-[10px] text-white/25"><span>{notice}</span><span>MIVORALY · Votre espace numérique</span></div>
       </section>
     </div>
   </main>;
 }
-
-
