@@ -119,3 +119,23 @@ html, body { background:#08090d !important; color:#f5f5f7; }
 .workspace-shell .workspace-embedded { width:100%; }
 .workspace-shell textarea { caret-color:#c5f47c; }
 .workspace-shell button:focus-visible, .workspace-shell a:focus-visible, .workspace-shell input:focus-visible, .workspace-shell textarea:focus-visible { outline:2px solid rgba(197,244,124,.65); outline-offset:2px; }
+
+
+/* Final polish: keep the editor dark from its outer shell to every control */
+.workspace-shell { color-scheme:dark !important; background:#090a10 !important; color:#f4f4f7 !important; }
+.workspace-shell aside, .workspace-shell section { background:#12131c !important; color:#f4f4f7 !important; border-color:rgba(255,255,255,.1) !important; }
+.workspace-shell aside [class*="bg-white"], .workspace-shell aside [class*="bg-[#faf"], .workspace-shell aside [class*="bg-[#f7"], .workspace-shell aside [class*="bg-[#eff"], .workspace-shell aside [class*="bg-[#eaf"], .workspace-shell aside [class*="bg-[#dce"], .workspace-shell section [class*="bg-white"], .workspace-shell section [class*="bg-[#faf"], .workspace-shell section [class*="bg-[#f7"], .workspace-shell section [class*="bg-[#eff"], .workspace-shell section [class*="bg-[#eaf"], .workspace-shell section [class*="bg-[#dce"] { background:#20212c !important; color:#f4f4f7 !important; border-color:rgba(255,255,255,.12) !important; }
+.workspace-shell [class*="text-[#172019]"], .workspace-shell [class*="text-[#303a31]"], .workspace-shell [class*="text-[#55752a]"], .workspace-shell [class*="text-[#789a43]"] { color:#e8e8ef !important; }
+.workspace-shell [class*="text-[#929"], .workspace-shell [class*="text-[#8"], .workspace-shell [class*="text-[#a0a79b]"], .workspace-shell [class*="text-[#737d69]"], .workspace-shell [class*="text-[#879080]"], .workspace-shell [class*="text-[#92998e]"] { color:#a5a7b5 !important; }
+.workspace-shell button[class*="bg-white"], .workspace-shell button[class*="bg-[#eaf"], .workspace-shell button[class*="bg-[#dce"] { background:#252633 !important; color:#f4f4f7 !important; border-color:rgba(255,255,255,.14) !important; }
+.workspace-shell button[class*="bg-[#172019]"], .workspace-shell button[class*="bg-[#c5f47c]"], .workspace-shell button[class*="bg-red-950"] { color:#101117 !important; }
+.workspace-shell input, .workspace-shell textarea { background:#0d0e15 !important; color:#f5f5f7 !important; border-color:rgba(255,255,255,.13) !important; }
+.workspace-shell input::placeholder, .workspace-shell textarea::placeholder { color:#777b8d !important; }
+.workspace-shell aside label, .workspace-shell aside button, .workspace-shell section button { color:inherit; }
+.workspace-shell .text-red-200 { color:#fecaca !important; }
+.workspace-shell button:focus-visible, .workspace-shell a:focus-visible, .workspace-shell input:focus-visible, .workspace-shell textarea:focus-visible { outline:2px solid rgba(197,244,124,.7); outline-offset:2px; }
+.mivoraly-home a[href="#atelier"] { scroll-margin-top:100px; }
+@media (max-width: 767px) {
+  .mivoraly-home header nav { height:66px; }
+  .mivoraly-home section#atelier { scroll-margin-top:76px; }
+}
