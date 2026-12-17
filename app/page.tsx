@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowRight, ArrowUpRight, Check, ChevronDown, Command, FileText, FolderOpen, Layers3, Menu, PenLine, Search, ShieldCheck, Sparkles, Wand2, X, Zap } from "lucide-react";
-import { WorkspaceEditor } from "../components/workspace-editor";
 
 const features = [
   { icon: PenLine, tag: "RÉDACTION", title: "Écrivez avec plus de fluidité", desc: "Partez d'une page blanche ou d'un modèle pour rédiger vos emails, notes et documents." },
