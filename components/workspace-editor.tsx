@@ -29,6 +29,9 @@ function readDrafts(): Draft[] {
 function makeId() {
   return globalThis.crypto?.randomUUID?.() ?? `doc-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char] ?? char));
+}
 
 export function WorkspaceEditor({ embedded = false }: { embedded?: boolean }) {
   const [drafts, setDrafts] = useState<Draft[]>([]);
@@ -73,6 +76,9 @@ export function WorkspaceEditor({ embedded = false }: { embedded?: boolean }) {
   }, [ready, activeId, title, body]);
 
   const words = useMemo(() => body.trim() ? body.trim().split(/\s+/u).length : 0, [body]);
+  const charactersWithoutSpaces = useMemo(() => body.replace(/\s/gu, "").length, [body]);
+  const paragraphs = useMemo(() => body.trim() ? body.trim().split(/\n\s*\n/u).length : 0, [body]);
+  const readingMinutes = Math.max(1, Math.ceil(words / 200));
   const filtered = useMemo(() => drafts.filter((draft) =>
     (draft.title + " " + draft.body).toLocaleLowerCase("fr").includes(query.toLocaleLowerCase("fr"))
   ), [drafts, query]);
@@ -133,10 +139,14 @@ export function WorkspaceEditor({ embedded = false }: { embedded?: boolean }) {
     try { await navigator.clipboard.writeText(body); setNotice("Texte copié dans le presse-papiers."); }
     catch { setNotice("Copie indisponible : sélectionnez le texte et utilisez Ctrl+C ou ⌘C."); }
   }
-  function downloadText(format: "txt" | "md") {
+  function downloadText(format: "txt" | "md" | "html") {
     const safeTitle = (title.trim() || "document").replace(/[^a-z0-9-_]/gi, "-");
-    const content = format === "md" ? `# ${title.trim() || "Document sans titre"}\n\n${body}` : body;
-    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const safeDocumentTitle = escapeHtml(title.trim() || "Document sans titre");
+    const htmlBody = escapeHtml(body).replace(/\n/g, "<br>\n");
+    const content = format === "md" ? `# ${title.trim() || "Document sans titre"}\n\n${body}`
+      : format === "html" ? `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safeDocumentTitle}</title><style>body{max-width:800px;margin:48px auto;padding:0 24px;font:16px/1.8 system-ui;color:#222}h1{line-height:1.2}</style></head><body><h1>${safeDocumentTitle}</h1><p>${htmlBody}</p></body></html>`
+      : body;
+    const blob = new Blob([content], { type: format === "html" ? "text/html;charset=utf-8" : "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url; anchor.download = `${safeTitle}.${format}`;
@@ -224,10 +234,10 @@ export function WorkspaceEditor({ embedded = false }: { embedded?: boolean }) {
 
       <section className="min-h-[76vh] rounded-2xl border border-black/10 bg-white p-4 shadow-sm md:p-8">
         <div className="mx-auto max-w-[900px]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/5 pb-5"><div><p className="text-[9px] font-black tracking-[.18em] text-[#929b8d]">ATELIER DE RÉDACTION</p><p className="mt-1 text-[11px] text-[#8b9387]">{active ? "Document enregistré" : "Nouveau document"} · sauvegarde automatique</p></div><div className="flex flex-wrap gap-2"><button onClick={copyText} className="inline-flex items-center gap-1.5 rounded-full border border-black/10 px-3 py-2 text-[10px] font-bold hover:bg-[#f5f7f1]"><Copy size={12}/> Copier</button><button onClick={() => downloadText("md")} className="inline-flex items-center gap-1.5 rounded-full border border-black/10 px-3 py-2 text-[10px] font-bold hover:bg-[#f5f7f1]"><Download size={12}/> Markdown</button></div></div>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/5 pb-5"><div><p className="text-[9px] font-black tracking-[.18em] text-[#929b8d]">ATELIER DE RÉDACTION</p><p className="mt-1 text-[11px] text-[#8b9387]">{active ? "Document enregistré" : "Nouveau document"} · sauvegarde automatique</p></div><div className="flex flex-wrap gap-2"><button onClick={copyText} className="inline-flex items-center gap-1.5 rounded-full border border-black/10 px-3 py-2 text-[10px] font-bold hover:bg-[#f5f7f1]"><Copy size={12}/> Copier</button><button onClick={() => downloadText("md")} className="inline-flex items-center gap-1.5 rounded-full border border-black/10 px-3 py-2 text-[10px] font-bold hover:bg-[#f5f7f1]"><Download size={12}/> Markdown</button><button onClick={() => downloadText("html")} className="inline-flex items-center gap-1.5 rounded-full border border-black/10 px-3 py-2 text-[10px] font-bold hover:bg-[#f5f7f1]"><Download size={12}/> HTML</button></div></div>
           <input aria-label="Titre du document" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Titre de votre document" className="mb-5 mt-7 w-full border-0 bg-transparent text-3xl font-black tracking-[-.055em] outline-none placeholder:text-[#c2c8bc] md:text-4xl"/>
-          <textarea aria-label="Contenu du document" value={body} onChange={(e) => setBody(e.target.value)} placeholder={"Écrivez librement…\n\nVous pouvez partir d'une page blanche ou utiliser un modèle : email, compte rendu, plan de projet ou carnet d'idées."} className="min-h-[48vh] w-full resize-y border-0 bg-transparent text-[14px] leading-8 text-[#303a31] outline-none placeholder:text-[#b0b8aa]"/>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-black/5 pt-4 text-[10px] text-[#92998e]"><span>{words} mot{words > 1 ? "s" : ""} · {body.length} caractères · {body.split("\n").length} lignes</span><span className="flex items-center gap-1.5"><Check size={12} className="text-[#7da342]"/>{notice}</span></div>
+          <textarea lang="fr" spellCheck={true} aria-label="Contenu du document" value={body} onChange={(e) => setBody(e.target.value)} placeholder={"Écrivez librement…\n\nVous pouvez partir d'une page blanche ou utiliser un modèle : email, compte rendu, plan de projet ou carnet d'idées."} className="min-h-[48vh] w-full resize-y border-0 bg-transparent text-[14px] leading-8 text-[#303a31] outline-none placeholder:text-[#b0b8aa]"/>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-black/5 pt-4 text-[10px] text-[#92998e]"><span className="flex flex-wrap gap-x-3 gap-y-1">{words} mot{words > 1 ? "s" : ""} · {body.length} caractères · {charactersWithoutSpaces} sans espaces · {body.split("\n").length} lignes · {paragraphs} paragraphe{paragraphs > 1 ? "s" : ""} · {readingMinutes} min de lecture</span><span className="flex items-center gap-1.5"><Check size={12} className="text-[#7da342]"/>{notice}</span></div>
 
           <div className="mt-7 rounded-2xl border border-[#8d79df]/25 bg-gradient-to-br from-[#211d32] to-[#14151e] p-4 text-white shadow-xl md:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-2 text-sm font-black"><Sparkles size={17} className="text-[#c5f47c]"/> Assistant IA Mivoraly</div><span className="rounded-full border border-white/10 bg-white/[.06] px-3 py-1 text-[9px] font-bold text-white/55">{aiEndpointConfigured ? "Connexion configurée" : "Connexion à finaliser"}</span></div>
