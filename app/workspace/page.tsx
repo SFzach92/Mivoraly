@@ -80,7 +80,38 @@ export default function WorkspacePage() {
     setNotice("Nouveau document : vos modifications seront enregistrées automatiquement.");
     setTemplateOpen(false);
   }
-  function duplicateDraft(draft: Draft) {\n    const copy = { ...draft, id: makeId(), title: `${draft.title} (copie)`, updatedAt: new Date().toISOString() };\n    const next = [copy, ...drafts];\n    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { setNotice("Copie impossible : stockage indisponible."); return; }\n    setDrafts(next); setActiveId(copy.id); setTitle(copy.title); setBody(copy.body);\n    setNotice("Document dupliqué.");\n  }\n  function exportLibrary() {\n    const blob = new Blob([JSON.stringify({ app: "Mivoraly", version: 1, exportedAt: new Date().toISOString(), drafts }, null, 2)], { type: "application/json;charset=utf-8" });\n    const url = URL.createObjectURL(blob); const anchor = document.createElement("a");\n    anchor.href = url; anchor.download = "mivoraly-sauvegarde.json"; document.body.appendChild(anchor); anchor.click(); anchor.remove();\n    window.setTimeout(() => URL.revokeObjectURL(url), 1000); setNotice("Sauvegarde de la bibliothèque téléchargée.");\n  }\n  function importLibrary(event: ChangeEvent<HTMLInputElement>) {\n    const file = event.target.files?.[0]; if (!file) return;\n    const reader = new FileReader();\n    reader.onload = () => {\n      try {\n        const parsed = JSON.parse(String(reader.result));\n        const incoming = Array.isArray(parsed) ? parsed : parsed.drafts;\n        if (!Array.isArray(incoming)) throw new Error("format");\n        const valid = incoming.filter((item): item is Draft => !!item && typeof item.title === "string" && typeof item.body === "string").map((item) => ({ id: typeof item.id === "string" ? item.id : makeId(), title: item.title, body: item.body, updatedAt: typeof item.updatedAt === "string" ? item.updatedAt : new Date().toISOString() }));\n        const merged = [...valid, ...drafts.filter((old) => !valid.some((item) => item.id === old.id))];\n        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged)); setDrafts(merged);\n        if (valid[0]) { setActiveId(valid[0].id); setTitle(valid[0].title); setBody(valid[0].body); }\n        setNotice(`${valid.length} document(s) importé(s).`);\n      } catch { setNotice("Fichier invalide : choisissez une sauvegarde Mivoraly JSON."); }\n      event.target.value = "";\n    };\n    reader.readAsText(file);\n  }\n  function openDraft(draft: Draft) {
+  function duplicateDraft(draft: Draft) {
+    const copy = { ...draft, id: makeId(), title: `${draft.title} (copie)`, updatedAt: new Date().toISOString() };
+    const next = [copy, ...drafts];
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { setNotice("Copie impossible : stockage indisponible."); return; }
+    setDrafts(next); setActiveId(copy.id); setTitle(copy.title); setBody(copy.body);
+    setNotice("Document dupliqué.");
+  }
+  function exportLibrary() {
+    const blob = new Blob([JSON.stringify({ app: "Mivoraly", version: 1, exportedAt: new Date().toISOString(), drafts }, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob); const anchor = document.createElement("a");
+    anchor.href = url; anchor.download = "mivoraly-sauvegarde.json"; document.body.appendChild(anchor); anchor.click(); anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000); setNotice("Sauvegarde de la bibliothèque téléchargée.");
+  }
+  function importLibrary(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        const incoming = Array.isArray(parsed) ? parsed : parsed.drafts;
+        if (!Array.isArray(incoming)) throw new Error("format");
+        const valid = incoming.filter((item): item is Draft => !!item && typeof item.title === "string" && typeof item.body === "string").map((item) => ({ id: typeof item.id === "string" ? item.id : makeId(), title: item.title, body: item.body, updatedAt: typeof item.updatedAt === "string" ? item.updatedAt : new Date().toISOString() }));
+        const merged = [...valid, ...drafts.filter((old) => !valid.some((item) => item.id === old.id))];
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged)); setDrafts(merged);
+        if (valid[0]) { setActiveId(valid[0].id); setTitle(valid[0].title); setBody(valid[0].body); }
+        setNotice(`${valid.length} document(s) importé(s).`);
+      } catch { setNotice("Fichier invalide : choisissez une sauvegarde Mivoraly JSON."); }
+      event.target.value = "";
+    };
+    reader.readAsText(file);
+  }
+  function openDraft(draft: Draft) {
     setActiveId(draft.id); setTitle(draft.title); setBody(draft.body);
     setNotice("Document ouvert.");
   }
