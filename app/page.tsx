@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { WorkspaceEditor } from "./workspace/page";
+import { WorkspaceEditor } from "../components/workspace-editor";
 import { ArrowDown, ArrowRight, ArrowUpRight, Check, ChevronDown, Command, FileText, FolderOpen, Layers3, Menu, PenLine, Search, ShieldCheck, Sparkles, Wand2, X, Zap } from "lucide-react";
 
 const features = [
