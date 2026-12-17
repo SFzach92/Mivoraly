@@ -39,6 +39,8 @@ export default function WorkspacePage() {
   const [notice, setNotice] = useState("Enregistrement automatique activé sur cet appareil.");
   const [ready, setReady] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(false);
+  const [findText, setFindText] = useState("");
+  const [replaceText, setReplaceText] = useState("");
 
   useEffect(() => {
     const saved = readDrafts();
@@ -107,6 +109,15 @@ export default function WorkspacePage() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setNotice(`Fichier .${format} téléchargé.`);
   }
+  function replaceAllText() {
+    if (!findText) { setNotice("Saisissez le texte à rechercher."); return; }
+    const count = body.split(findText).length - 1;
+    if (!count) { setNotice("Aucune occurrence trouvée."); return; }
+    setBody(body.split(findText).join(replaceText));
+    setNotice(`${count} remplacement(s) effectué(s).`);
+  }
+  function sortLines() { setBody(body.split("\n").sort((a,b) => a.localeCompare(b,"fr")).join("\n")); setNotice("Lignes triées par ordre alphabétique."); }
+  function reverseLines() { setBody(body.split("\n").reverse().join("\n")); setNotice("Ordre des lignes inversé."); }
   function transform(action: "trim" | "spaces" | "upper" | "lower" | "bullets") {
     if (action === "trim") setBody(body.split("\n").map((line) => line.trim()).join("\n"));
     if (action === "spaces") setBody(body.replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n"));
@@ -157,7 +168,9 @@ export default function WorkspacePage() {
             <button onClick={() => transform("upper")} className="inline-flex items-center gap-1.5 rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]"><Type size={12}/> MAJUSCULES</button>
             <button onClick={() => transform("lower")} className="rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]">minuscules</button>
           </div></div>
-          <p className="mt-5 text-center text-[9px] leading-5 text-[#a0a79b]">Mivoraly · Espace de rédaction local. L'assistant IA, les comptes et les paiements ne sont pas encore connectés.</p>
+          <div className="mt-5 rounded-2xl border border-white/10 bg-[#191a23] p-4 md:p-5"><div className="flex items-center gap-2 text-xs font-black"><Search size={15} className="text-[#a78bfa]"/> Rechercher et remplacer</div><div className="mt-3 grid gap-2 sm:grid-cols-2"><input value={findText} onChange={(e)=>setFindText(e.target.value)} placeholder="Texte à rechercher" className="rounded-lg border border-white/10 bg-[#101117] px-3 py-2 text-xs"/><input value={replaceText} onChange={(e)=>setReplaceText(e.target.value)} placeholder="Remplacer par…" className="rounded-lg border border-white/10 bg-[#101117] px-3 py-2 text-xs"/></div><button onClick={replaceAllText} className="mt-3 rounded-lg bg-[#c5f47c] px-4 py-2 text-[10px] font-black text-[#111]">Tout remplacer</button></div>
+          <div className="mt-4 rounded-2xl border border-white/10 bg-[#191a23] p-4 md:p-5"><div className="text-xs font-black">Organisation rapide</div><div className="mt-3 flex flex-wrap gap-2"><button onClick={sortLines} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold">Trier les lignes A → Z</button><button onClick={reverseLines} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold">Inverser les lignes</button><button onClick={()=>{setTitle(title.trim());setBody(body.trim());setNotice("Espaces en début et fin supprimés.");}} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold">Nettoyer début / fin</button><button onClick={()=>{setTitle("Copie de "+(title||"Document"));setActiveId("");setNotice("Copie créée : elle sera enregistrée séparément.");}} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold">Créer une copie</button></div></div>
+          <p className="mt-5 text-center text-[9px] leading-5 text-[#a0a79b]">Mivoraly · Fonctions locales. Les documents restent enregistrés dans ce navigateur ; l’IA, les comptes et les paiements ne sont pas encore connectés.</p>
         </div>
       </section>
     </div>
