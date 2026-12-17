@@ -64,78 +64,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 
 
-/* Mivoraly premium dark visual system */
-:root { color-scheme: dark; --ink: #f4f4f5; --violet: #a78bfa; --lime: #c5f47c; }
-body { background:#08090d; color:#f4f4f5; }
-::selection { background:#6d55ad; color:#fff; }
-.dark-site { background:#08090d !important; color:#f4f4f5 !important; }
-.dark-site header { background:rgba(10,11,16,.88) !important; border-color:rgba(255,255,255,.09) !important; }
-.dark-site footer { background:#0b0c11 !important; border-color:rgba(255,255,255,.09) !important; }
-.dark-site #outils { background:#08090d !important; }
-.dark-site #fonctionnement { background:#101117 !important; }
-.dark-site #questions { background:#08090d !important; }
-.dark-site article { background:#12131a !important; border-color:rgba(255,255,255,.09) !important; color:#f4f4f5 !important; }
-.dark-site article h3 { color:#fff !important; }
-.dark-site article p, .dark-site section p { color:rgba(235,235,245,.55) !important; }
-.dark-site section button { color:#f4f4f5; }
-.dark-site footer p { color:rgba(235,235,245,.4) !important; }
-.dark-site .border-b, .dark-site .border-t { border-color:rgba(255,255,255,.1) !important; }
-.workspace-shell {
-  background:
-    radial-gradient(ellipse at 12% 0%, rgba(139,92,246,.16), transparent 34%),
-    radial-gradient(ellipse at 90% 12%, rgba(197,244,124,.07), transparent 28%),
-    #08090d !important;
-  color:#f4f4f5 !important;
-}
-.workspace-shell header { background:rgba(12,13,18,.9) !important; border-color:rgba(255,255,255,.1) !important; }
-.workspace-shell aside, .workspace-shell section {
-  background:#12131a !important; border:1px solid rgba(255,255,255,.1) !important;
-  box-shadow:0 18px 55px rgba(0,0,0,.28) !important;
-}
-.workspace-shell aside p, .workspace-shell section p,
-.workspace-shell aside span, .workspace-shell section span { color:rgba(235,235,245,.55); }
-.workspace-shell h2, .workspace-shell h3, .workspace-shell input { color:#f4f4f5 !important; }
-.workspace-shell input, .workspace-shell textarea { background:transparent !important; color:#f4f4f5 !important; }
-.workspace-shell textarea { caret-color:#c5f47c; }
+/* Mivoraly — thème sombre premium */
+html, body { background:#08090d !important; color:#f5f5f7; }
+.dark-site { background:#08090d !important; color:#f5f5f7 !important; }
+.dark-site article { background:linear-gradient(145deg,#171820,#101117) !important; border-color:rgba(255,255,255,.1) !important; }
+.dark-site article:hover { border-color:rgba(167,139,250,.55) !important; box-shadow:0 20px 55px rgba(0,0,0,.28) !important; }
+.workspace-shell { min-height:100vh; background:radial-gradient(ellipse at 10% 0%,rgba(139,92,246,.13),transparent 36%),#08090d !important; color:#f5f5f7 !important; }
+.workspace-shell header { background:rgba(10,11,16,.94) !important; border-color:rgba(255,255,255,.1) !important; }
+.workspace-shell aside, .workspace-shell section { background:#12131a !important; border:1px solid rgba(255,255,255,.1) !important; color:#f5f5f7 !important; box-shadow:0 18px 55px rgba(0,0,0,.28) !important; }
+.workspace-shell h1, .workspace-shell h2, .workspace-shell h3, .workspace-shell label { color:#f5f5f7 !important; }
+.workspace-shell input, .workspace-shell textarea { background:#101117 !important; color:#f5f5f7 !important; border-color:rgba(255,255,255,.12) !important; }
 .workspace-shell input::placeholder, .workspace-shell textarea::placeholder { color:#777987 !important; }
-.workspace-shell aside input { background:#1b1c25 !important; border-color:rgba(255,255,255,.1) !important; }
-.workspace-shell aside button, .workspace-shell section button { border-color:rgba(255,255,255,.12); }
-.workspace-shell aside button:hover, .workspace-shell section button:hover { border-color:rgba(197,244,124,.45) !important; }
-.workspace-shell .bg-white { background:#191a23 !important; }
-.workspace-shell .bg-\\[\\#fafbf8\\], .workspace-shell .bg-\\[\\#f7f8f4\\] { background:#1a1b24 !important; }
-.workspace-shell .text-\\[\\#172019\\], .workspace-shell .text-\\[\\#303a31\\] { color:#f4f4f5 !important; }
-.workspace-shell .border-black\\/10, .workspace-shell .border-black\\/5 { border-color:rgba(255,255,255,.1) !important; }
-.workspace-shell .bg-\\[\\#eaf2dd\\] { background:#29351e !important; color:#c5f47c !important; }
-.workspace-shell .bg-\\[\\#172019\\] { background:#c5f47c !important; color:#111 !important; }
-.workspace-shell .text-\\[\\#55752a\\] { color:#c5f47c !important; }
-.workspace-shell .text-\\[\\#929b8d\\], .workspace-shell .text-\\[\\#92998e\\], .workspace-shell .text-\\[\\#8b9387\\] { color:#858797 !important; }
-
-/* Dark workspace: keep every editor surface readable */
-.workspace-shell [class*="bg-[#"] { background-color:#191a23 !important; }
-.workspace-shell [class*="bg-white"] { background-color:#191a23 !important; }
-.workspace-shell [class*="border-black"] { border-color:rgba(255,255,255,.12) !important; }
-.workspace-shell [class*="text-[#"] { color:#b9bac8 !important; }
-.workspace-shell h1, .workspace-shell h2, .workspace-shell h3,
-.workspace-shell label, .workspace-shell button { color:#f4f4f5; }
-.workspace-shell button[class*="bg-[#172019]"],
-.workspace-shell button[class*="bg-[#172019"] { background:#c5f47c !important; color:#111 !important; }
-.workspace-shell button[class*="bg-[#eaf2dd]"] { background:#29351e !important; color:#c5f47c !important; }
-.workspace-shell aside button:hover, .workspace-shell section button:hover { background-color:#252632 !important; }
-.workspace-shell textarea { color:#f4f4f5 !important; }
-
-/* Premium dark polish */
-html,body{background:#08090d!important;color:#f5f5f7}
-.dark-site{background:#08090d!important;color:#f5f5f7!important}
-.dark-site article{background:linear-gradient(145deg,#171820,#101117)!important;border-color:rgba(255,255,255,.1)!important}
-.dark-site article:hover{border-color:rgba(167,139,250,.55)!important;box-shadow:0 20px 55px rgba(0,0,0,.28)!important}
-.workspace-shell{min-height:100vh;background:radial-gradient(ellipse at 10% 0%,rgba(139,92,246,.13),transparent 36%),#08090d!important;color:#f5f5f7!important}
-.workspace-shell header{background:rgba(10,11,16,.94)!important;border-color:rgba(255,255,255,.1)!important}
-.workspace-shell aside,.workspace-shell section{background:#12131a!important;border:1px solid rgba(255,255,255,.1)!important;color:#f5f5f7!important;box-shadow:0 18px 55px rgba(0,0,0,.28)!important}
-.workspace-shell h1,.workspace-shell h2,.workspace-shell h3,.workspace-shell label{color:#f5f5f7!important}
-.workspace-shell input,.workspace-shell textarea{background:#101117!important;color:#f5f5f7!important;border-color:rgba(255,255,255,.12)!important}
-.workspace-shell button{transition:all .18s ease}
-.workspace-shell button:hover{border-color:rgba(197,244,124,.5)!important}
-.workspace-shell button[class*="bg-[#172019]"]{background:#c5f47c!important;color:#101117!important}
-.workspace-shell [class*="bg-[#eff4e7]"],.workspace-shell [class*="bg-[#f7f8f4]"],.workspace-shell [class*="bg-[#fafbf8]"]{background:#1b1c25!important}
-.workspace-shell [class*="border-black"]{border-color:rgba(255,255,255,.1)!important}
-.workspace-shell textarea{caret-color:#c5f47c}
+.workspace-shell button { transition:all .18s ease; }
+.workspace-shell button:hover { border-color:rgba(197,244,124,.5) !important; }
+.workspace-shell button[class*="bg-[#172019]"] { background:#c5f47c !important; color:#101117 !important; }
+.workspace-shell [class*="bg-[#eff4e7]"], .workspace-shell [class*="bg-[#f7f8f4]"], .workspace-shell [class*="bg-[#fafbf8]"] { background:#1b1c25 !important; }
+.workspace-shell [class*="border-black"] { border-color:rgba(255,255,255,.1) !important; }
+.workspace-shell textarea { caret-color:#c5f47c; }
