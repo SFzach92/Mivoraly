@@ -41,6 +41,10 @@ export default function WorkspacePage() {
   const [templateOpen, setTemplateOpen] = useState(false);
   const [findText, setFindText] = useState("");
   const [replaceText, setReplaceText] = useState("");
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [aiReply, setAiReply] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+  const aiEndpointConfigured = Boolean(process.env.NEXT_PUBLIC_MIVORALY_AI_ENDPOINT);
 
   useEffect(() => {
     const saved = readDrafts();
@@ -157,6 +161,27 @@ export default function WorkspacePage() {
     if (action === "bullets") setBody(body.split("\n").map((line) => line.trim() ? (line.trim().startsWith("- ") ? line : `- ${line.trim()}`) : line).join("\n"));
     setNotice("Modification appliquée. Enregistrement automatique en cours…");
   }
+  async function askAssistant() {
+    const endpoint = process.env.NEXT_PUBLIC_MIVORALY_AI_ENDPOINT;
+    if (!endpoint) {
+      setAiReply("L'assistant est prêt côté interface, mais son serveur IA sécurisé n'est pas encore connecté. Mivoraly est actuellement hébergé sur GitHub Pages, qui ne peut pas protéger une clé API secrète.");
+      return;
+    }
+    if (!aiPrompt.trim()) { setAiReply("Écrivez une consigne pour commencer."); return; }
+    setAiBusy(true); setAiReply("");
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: aiPrompt.trim(), document: { title, content: body } }),
+      });
+      if (!response.ok) throw new Error("service");
+      const data: { text?: string; reply?: string } = await response.json();
+      setAiReply(data.text || data.reply || "Le service IA n'a pas renvoyé de réponse lisible.");
+    } catch {
+      setAiReply("Impossible de joindre le service IA. Vérifiez la configuration du serveur et réessayez.");
+    } finally { setAiBusy(false); }
+  }
   const active = drafts.find((draft) => draft.id === activeId);
 
   return <main className="workspace-shell min-h-screen bg-[#f3f5ef] text-[#172019]">
@@ -193,6 +218,13 @@ export default function WorkspacePage() {
           <textarea aria-label="Contenu du document" value={body} onChange={(e) => setBody(e.target.value)} placeholder={"Écrivez librement…\n\nVous pouvez partir d'une page blanche ou utiliser un modèle : email, compte rendu, plan de projet ou carnet d'idées."} className="min-h-[48vh] w-full resize-y border-0 bg-transparent text-[14px] leading-8 text-[#303a31] outline-none placeholder:text-[#b0b8aa]"/>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-black/5 pt-4 text-[10px] text-[#92998e]"><span>{words} mot{words > 1 ? "s" : ""} · {body.length} caractères · {body.split("\n").length} lignes</span><span className="flex items-center gap-1.5"><Check size={12} className="text-[#7da342]"/>{notice}</span></div>
 
+          <div className="mt-7 rounded-2xl border border-[#8d79df]/25 bg-gradient-to-br from-[#211d32] to-[#14151e] p-4 text-white shadow-xl md:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-2 text-sm font-black"><Sparkles size={17} className="text-[#c5f47c]"/> Assistant IA Mivoraly</div><span className="rounded-full border border-white/10 bg-white/[.06] px-3 py-1 text-[9px] font-bold text-white/55">{aiEndpointConfigured ? "Connexion configurée" : "Connexion à finaliser"}</span></div>
+            <p className="mt-2 text-[10px] leading-5 text-white/55">Demandez de reformuler, résumer, corriger ou développer votre document. Le contexte du document sera transmis au service IA lorsque le serveur sécurisé sera connecté.</p>
+            <textarea value={aiPrompt} onChange={(e) => setAiPrompt(e.target.value)} disabled={!aiEndpointConfigured || aiBusy} placeholder="Ex. : améliore le ton de ce texte et rends-le plus professionnel…" className="mt-4 min-h-[86px] w-full rounded-xl border border-white/10 bg-[#0e0f17] p-3 text-xs leading-6 text-white placeholder:text-white/30 disabled:opacity-60"/>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><span className="text-[9px] text-white/35">{aiEndpointConfigured ? "Votre texte reste dans cette session jusqu'à l'envoi." : "Le moteur IA n'est pas encore actif : aucune requête ni aucun paiement ne sera déclenché."}</span><button onClick={askAssistant} disabled={!aiEndpointConfigured || aiBusy} className="inline-flex items-center gap-2 rounded-full bg-[#c5f47c] px-4 py-2.5 text-[10px] font-black text-[#11131b] disabled:cursor-not-allowed disabled:opacity-40"><Sparkles size={13}/>{aiBusy ? "Réflexion…" : "Demander à l'IA"}</button></div>
+            {aiReply && <div role="status" className="mt-4 whitespace-pre-wrap rounded-xl border border-white/10 bg-black/20 p-3 text-xs leading-6 text-white/75">{aiReply}</div>}
+          </div>
           <div className="mt-7 rounded-2xl border border-[#e6ebdf] bg-[#fafbf8] p-4 md:p-5"><div className="flex items-center gap-2 text-xs font-black"><Wand2 size={15} className="text-[#789a43]"/> Outils de mise en forme</div><p className="mt-1 text-[10px] text-[#879080]">Actions locales sur votre texte — sans génération IA simulée.</p><div className="mt-4 flex flex-wrap gap-2">
             <button onClick={() => transform("trim")} className="rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]">Nettoyer les espaces</button>
             <button onClick={() => transform("spaces")} className="rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]">Réduire les blancs</button>
