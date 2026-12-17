@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Bold, Check, ChevronDown, Copy, Download, FilePlus2, FileText, List, Search, Sparkles, Trash2, Type, Wand2 } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Copy, Download, FilePlus2, FileText, List, Search, Sparkles, Trash2, Type, Wand2 } from "lucide-react";
 
 type Draft = { id: string; title: string; body: string; updatedAt: string };
 const STORAGE_KEY = "mivoraly-drafts-v2";
@@ -33,7 +33,7 @@ function makeId() {
 export default function WorkspacePage() {
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [activeId, setActiveId] = useState("");
-  const [title, setTitle] = useState("Nouveau document");
+  const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("Enregistrement automatique activé sur cet appareil.");
@@ -51,7 +51,6 @@ export default function WorkspacePage() {
     if (!ready) return;
     const timer = window.setTimeout(() => {
       try {
-        const exists = drafts.some((draft) => draft.id === activeId);
         if (!activeId && !title.trim() && !body.trim()) return;
         const id = activeId || makeId();
         const nextDraft: Draft = { id, title: title.trim() || "Document sans titre", body, updatedAt: new Date().toISOString() };
@@ -89,7 +88,7 @@ export default function WorkspacePage() {
     setDrafts(next);
     if (activeId === id) {
       const first = next[0];
-      setActiveId(first?.id || ""); setTitle(first?.title || "Nouveau document"); setBody(first?.body || "");
+      setActiveId(first?.id || ""); setTitle(first?.title || ""); setBody(first?.body || "");
     }
     setNotice("Document supprimé de cet appareil.");
   }
