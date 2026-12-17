@@ -109,3 +109,16 @@ body { background:#08090d; color:#f4f4f5; }
 .workspace-shell .bg-\\[\\#172019\\] { background:#c5f47c !important; color:#111 !important; }
 .workspace-shell .text-\\[\\#55752a\\] { color:#c5f47c !important; }
 .workspace-shell .text-\\[\\#929b8d\\], .workspace-shell .text-\\[\\#92998e\\], .workspace-shell .text-\\[\\#8b9387\\] { color:#858797 !important; }
+
+/* Dark workspace: keep every editor surface readable */
+.workspace-shell [class*="bg-[#"] { background-color:#191a23 !important; }
+.workspace-shell [class*="bg-white"] { background-color:#191a23 !important; }
+.workspace-shell [class*="border-black"] { border-color:rgba(255,255,255,.12) !important; }
+.workspace-shell [class*="text-[#"] { color:#b9bac8 !important; }
+.workspace-shell h1, .workspace-shell h2, .workspace-shell h3,
+.workspace-shell label, .workspace-shell button { color:#f4f4f5; }
+.workspace-shell button[class*="bg-[#172019]"],
+.workspace-shell button[class*="bg-[#172019"] { background:#c5f47c !important; color:#111 !important; }
+.workspace-shell button[class*="bg-[#eaf2dd]"] { background:#29351e !important; color:#c5f47c !important; }
+.workspace-shell aside button:hover, .workspace-shell section button:hover { background-color:#252632 !important; }
+.workspace-shell textarea { color:#f4f4f5 !important; }
