@@ -31,7 +31,7 @@ export default function WorkspacePage() {
     setReady(true);
   }, []);
 
-  const words = useMemo(() => body.trim() ? body.trim().split(/\\s+/).length : 0, [body]);
+  const words = useMemo(() => body.trim() ? body.trim().split(/\s+/).length : 0, [body]);
 
   function persist(next: Draft[]) {
     setDrafts(next);
