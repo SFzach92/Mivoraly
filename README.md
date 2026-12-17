@@ -1,35 +1,59 @@
-# Mivoraly
+# Mivoraly — espace numérique tout-en-un
 
-Mivoraly is a French-first workspace starter built with Next.js 14, React, TypeScript, Tailwind CSS and lucide-react.
+Mivoraly est une application web française construite avec Next.js 14, React, TypeScript, Tailwind CSS et lucide-react.
 
-## Available now
+## Espace de travail disponible
 
-- Responsive French marketing website.
-- Pricing presentation with monthly and annual amounts.
-- A working writing workspace at `/workspace`.
-- Create, edit, save and delete drafts in the current browser.
-- Word and character counts, copy to clipboard and download as `.txt`.
-- Local drafts persist in the browser's local storage.
+Le tableau de bord `/workspace` regroupe une première version interactive de plusieurs modules :
 
-## Important product status
+- Accueil avec indicateurs, raccourcis et visuels.
+- Notes et idées avec recherche, édition et sauvegarde locale.
+- Tâches avec suivi d'avancement.
+- Calendrier mensuel avec création et suppression d'événements.
+- Bibliothèque de documents et référencement de fichiers importés.
+- Éditeur de texte et export TXT.
+- Tableur léger modifiable et export CSV.
+- Préparation de plans de présentation.
+- Assistant IA : interface préparée, moteur non connecté.
+- Calculatrice.
+- Suivi manuel des entrées et dépenses.
+- Studio d'inspiration avec images.
+- Espace études et calcul de moyenne.
+- Espace professionnel, équipe et automatisations (interfaces de préparation).
+- Statistiques locales.
+- Formateur et validateur JSON.
+- Minuteur, convertisseur de distance, export et import de sauvegarde.
+- Paramètres de confidentialité et suppression des données locales.
 
-The workspace currently stores drafts only in the browser where they were created. There is no user account, cloud sync, AI generation, subscription checkout, payment processing, or admin console yet. The interface deliberately says so rather than pretending those services are active.
+La boîte à outils texte existante est disponible sur `/tools`.
 
-## Run locally
+## Données et limites actuelles
 
-1. Install Node.js 20+.
-2. Run `npm install`.
-3. Copy `.env.example` to `.env.local` if you are configuring integrations.
-4. Run `npm run dev`.
-5. Open `http://localhost:3000`.
+Les notes, tâches, événements, documents référencés et opérations financières sont conservés dans le stockage local du navigateur. Ils ne sont pas synchronisés entre appareils et ne constituent pas un stockage cloud. L'import de fichier ajoute actuellement une référence (nom, type, taille) ; le contenu du fichier n'est pas téléversé.
 
-## Production work still required
+Les interfaces Assistant IA, collaboration, messagerie, automatisations avancées, comptes utilisateurs, stockage cloud, paiements et abonnements nécessitent encore un backend sécurisé et des intégrations. Elles ne doivent pas être considérées comme actives. Aucun paiement n'est traité.
 
-1. Configure Supabase Auth and PostgreSQL, including Row Level Security and user-owned records.
-2. Add authenticated, server-side AI routes with usage quotas, rate limits and cost controls.
-3. Integrate a billing provider and verified webhooks for the five plans.
-4. Build account settings, cloud document history and admin permissions.
-5. Add reviewed legal pages, privacy/cookie controls, support and operational monitoring.
-6. Configure production environment variables and deploy the repository to a hosting account such as Vercel.
+Les images d'illustration du tableau de bord sont chargées depuis Unsplash et nécessitent une connexion Internet.
 
-Never commit secrets or expose privileged API keys to browser code. Do not accept payments until billing, legal information, cancellation flows and customer support have been verified.
+## Développement local
+
+1. Installer Node.js 20+.
+2. Exécuter `npm install`.
+3. Exécuter `npm run dev`.
+4. Ouvrir `http://localhost:3000`.
+
+Commandes utiles :
+- `npm run typecheck`
+- `npm run build`
+
+## Prochaines étapes techniques
+
+1. Ajouter une authentification réelle et une base de données (par exemple Supabase) avec règles d'accès par utilisateur.
+2. Ajouter un stockage cloud avec gestion des fichiers et versions.
+3. Ajouter des routes IA côté serveur, quotas, protections contre les abus et journalisation.
+4. Connecter un prestataire de paiement, les webhooks vérifiés, factures et résiliation.
+5. Implémenter les fonctionnalités collaboratives et les intégrations externes.
+6. Ajouter les pages légales, les contrôles de confidentialité, le support et le monitoring.
+7. Vérifier le build et configurer un hébergement adapté à Next.js.
+
+Ne jamais placer de clés API privées dans le code navigateur ni accepter de paiements avant la validation complète du parcours légal et technique.
