@@ -17,7 +17,7 @@ const plans = [
   { name: "Essentiel", monthly: "3,99", annual: "39,90", desc: "Pour écrire au quotidien.", perks: ["Tout le plan Gratuit", "100 demandes IA / mois", "Outils de rédaction avancés", "Support standard"] },
   { name: "Plus", monthly: "6,99", annual: "69,90", desc: "Le meilleur équilibre.", perks: ["Tout Essentiel", "250 demandes IA / mois", "Réponses plus longues", "Bibliothèque enrichie"], popular: true },
   { name: "Premium", monthly: "9,99", annual: "99,90", desc: "Pour les usages réguliers.", perks: ["Tout Plus", "500 demandes IA / mois", "Priorité de traitement", "Modèles premium"] },
-  { name: "Ultime", monthly: "14,99", annual: "149,90", desc: "Pour un usage intensif.", perks: ["Tout Premium", "1 000 demandes IA / mois", "Limites les plus élevées", "Accès prioritaire aux nouveautés"] },
+  { name: "Ultime", monthly: "14,99", annual: "149,90", desc: "L’expérience Mivoraly sans quota mensuel.", perks: ["Tout Premium", "Demandes IA sans quota mensuel*", "Documents et bibliothèque sans limite*", "Accès à tous les outils et modèles", "Traitement prioritaire et nouveautés"] },
 ];
 const faqs = [
   ["Que puis-je utiliser aujourd'hui ?", "L'atelier de rédaction est disponible : création de documents, modèles, sauvegarde locale, recherche, remplacement, mise en forme, import et export."],
