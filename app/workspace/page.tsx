@@ -153,12 +153,17 @@ export default function WorkspacePage() {
   }
   function sortLines() { setBody(body.split("\n").sort((a,b) => a.localeCompare(b,"fr")).join("\n")); setNotice("Lignes triées par ordre alphabétique."); }
   function reverseLines() { setBody(body.split("\n").reverse().join("\n")); setNotice("Ordre des lignes inversé."); }
-  function transform(action: "trim" | "spaces" | "upper" | "lower" | "bullets") {
+  function transform(action: "trim" | "spaces" | "upper" | "lower" | "bullets" | "title" | "sentence" | "blank" | "number" | "reverseText") {
     if (action === "trim") setBody(body.split("\n").map((line) => line.trim()).join("\n"));
     if (action === "spaces") setBody(body.replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n"));
     if (action === "upper") setBody(body.toLocaleUpperCase("fr"));
     if (action === "lower") setBody(body.toLocaleLowerCase("fr"));
     if (action === "bullets") setBody(body.split("\n").map((line) => line.trim() ? (line.trim().startsWith("- ") ? line : `- ${line.trim()}`) : line).join("\n"));
+    if (action === "title") setBody(body.toLocaleLowerCase("fr-FR").replace(/(^|[\s'’-])([\p{L}\p{N}])/gu, (_, sep, letter) => sep + letter.toLocaleUpperCase("fr-FR")));
+    if (action === "sentence") setBody(body.toLocaleLowerCase("fr-FR").replace(/(^|[.!?]\s+)([\p{L}])/gu, (_, sep, letter) => sep + letter.toLocaleUpperCase("fr-FR")));
+    if (action === "blank") setBody(body.split("\n").filter((line) => line.trim()).join("\n"));
+    if (action === "number") setBody(body.split("\n").map((line, i) => `${i + 1}. ${line}`).join("\n"));
+    if (action === "reverseText") setBody([...body].reverse().join(""));
     setNotice("Modification appliquée. Enregistrement automatique en cours…");
   }
   async function askAssistant() {
@@ -231,6 +236,11 @@ export default function WorkspacePage() {
             <button onClick={() => transform("bullets")} className="inline-flex items-center gap-1.5 rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]"><List size={12}/> Ajouter des puces</button>
             <button onClick={() => transform("upper")} className="inline-flex items-center gap-1.5 rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]"><Type size={12}/> MAJUSCULES</button>
             <button onClick={() => transform("lower")} className="rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]">minuscules</button>
+            <button onClick={() => transform("title")} className="rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]">Casse de titre</button>
+            <button onClick={() => transform("sentence")} className="rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]">Casse de phrase</button>
+            <button onClick={() => transform("blank")} className="rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]">Retirer lignes vides</button>
+            <button onClick={() => transform("number")} className="rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]">Numéroter les lignes</button>
+            <button onClick={() => transform("reverseText")} className="rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]">Inverser le texte</button>
           </div></div>
           <div className="mt-5 rounded-2xl border border-white/10 bg-[#191a23] p-4 md:p-5"><div className="flex items-center gap-2 text-xs font-black"><Search size={15} className="text-[#a78bfa]"/> Rechercher et remplacer</div><div className="mt-3 grid gap-2 sm:grid-cols-2"><input value={findText} onChange={(e)=>setFindText(e.target.value)} placeholder="Texte à rechercher" className="rounded-lg border border-white/10 bg-[#101117] px-3 py-2 text-xs"/><input value={replaceText} onChange={(e)=>setReplaceText(e.target.value)} placeholder="Remplacer par…" className="rounded-lg border border-white/10 bg-[#101117] px-3 py-2 text-xs"/></div><button onClick={replaceAllText} className="mt-3 rounded-lg bg-[#c5f47c] px-4 py-2 text-[10px] font-black text-[#111]">Tout remplacer</button></div>
           <div className="mt-4 rounded-2xl border border-white/10 bg-[#191a23] p-4 md:p-5"><div className="text-xs font-black">Organisation rapide</div><div className="mt-3 flex flex-wrap gap-2"><button onClick={sortLines} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold">Trier les lignes A → Z</button><button onClick={reverseLines} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold">Inverser les lignes</button><button onClick={()=>{setTitle(title.trim());setBody(body.trim());setNotice("Espaces en début et fin supprimés.");}} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold">Nettoyer début / fin</button><button onClick={()=>{setTitle("Copie de "+(title||"Document"));setActiveId("");setNotice("Copie créée : elle sera enregistrée séparément.");}} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold">Créer une copie</button></div></div>
