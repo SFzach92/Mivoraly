@@ -92,3 +92,12 @@ html, body { background:#08090d !important; color:#f5f5f7; }
 @media (max-width: 640px) {
   .mivoraly-home .container { width: min(100% - 32px, 1160px); }
 }
+
+ 
+/* Contraste renforcé des commandes dans l’espace de travail sombre */
+.workspace-shell button[class*="bg-white"] { background:#252633 !important; color:#f5f5f7 !important; border-color:rgba(255,255,255,.16) !important; }
+.workspace-shell button[class*="bg-white"]:hover { background:#303241 !important; color:#ffffff !important; border-color:rgba(197,244,124,.65) !important; }
+.workspace-shell button[class*="text-[#55752a]"] { color:#c5f47c !important; }
+.workspace-shell button[class*="text-[#a0a79b]"] { color:#aeb2c2 !important; }
+.workspace-shell input, .workspace-shell textarea { color:#f5f5f7 !important; }
+.workspace-shell input::placeholder, .workspace-shell textarea::placeholder { color:#9295a5 !important; }
