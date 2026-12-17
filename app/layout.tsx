@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Mivoraly — Donnez de l'espace à vos idées",
-  description: "Un espace élégant pour rédiger, organiser, retrouver et exporter vos documents.",
+  title: "Mivoraly — Espace numérique tout-en-un",
+  description: "Un espace tout-en-un pour vos notes, tâches, calendrier, documents, projets et outils du quotidien.",
   applicationName: "Mivoraly",
   themeColor: "#090a10",
 };
