@@ -164,11 +164,11 @@ export function WorkspaceEditor({ embedded = false }: { embedded?: boolean }) {
     if (action === "blank") setBody(body.split("\n").filter((line) => line.trim()).join("\n"));
     if (action === "number") setBody(body.split("\n").map((line, i) => `${i + 1}. ${line}`).join("\n"));
     if (action === "reverseText") setBody([...body].reverse().join(""));
-    if (action === "dedupe") { const seen = new Set<string>(); setBody(body.split("\\n").filter((line) => { const key = line.trim(); if (!key || seen.has(key)) return !key; seen.add(key); return true; }).join("\\n")); }
-    if (action === "quote") setBody(body.split("\\n").map((line) => line.trim() ? "> " + line : line).join("\\n"));
-    if (action === "checklist") setBody(body.split("\\n").map((line) => line.trim() ? (line.trim().startsWith("- [ ]") ? line : "- [ ] " + line.trim()) : line).join("\\n"));
-    if (action === "date") setBody(body + (body && !body.endsWith("\\n") ? "\\n" : "") + new Date().toLocaleDateString("fr-FR"));
-    if (action === "paragraphs") setBody(body.split(/\\n+/).map((p) => p.trim()).filter(Boolean).join("\\n\\n"));
+    if (action === "dedupe") { const seen = new Set<string>(); setBody(body.split("\n").filter((line) => { const key = line.trim(); if (!key || seen.has(key)) return !key; seen.add(key); return true; }).join("\n")); }
+    if (action === "quote") setBody(body.split("\n").map((line) => line.trim() ? "> " + line : line).join("\n"));
+    if (action === "checklist") setBody(body.split("\n").map((line) => line.trim() ? (line.trim().startsWith("- [ ]") ? line : "- [ ] " + line.trim()) : line).join("\n"));
+    if (action === "date") setBody(body + (body && !body.endsWith("\n") ? "\n" : "") + new Date().toLocaleDateString("fr-FR"));
+    if (action === "paragraphs") setBody(body.split(/\n+/).map((p) => p.trim()).filter(Boolean).join("\n\n"));
     if (action === "clear") { setBody(""); setTitle(""); }
     setNotice("Modification appliquée. Enregistrement automatique en cours…");
   }
@@ -195,13 +195,13 @@ export function WorkspaceEditor({ embedded = false }: { embedded?: boolean }) {
   }
   const active = drafts.find((draft) => draft.id === activeId);
 
-  return <main className="workspace-shell min-h-screen bg-[#f3f5ef] text-[#172019]">
-    <header className="sticky top-0 z-30 border-b border-black/10 bg-[#fbfcf8]/95 backdrop-blur-xl">
+  return <main className="workspace-shell min-h-screen bg-[#0a0b11] text-white">
+    {!embedded && <header className="sticky top-0 z-30 border-b border-white/10 bg-[#10121b]/95 backdrop-blur-xl">
       <div className="mx-auto flex h-[68px] max-w-[1500px] items-center justify-between gap-3 px-4 md:px-8">
         <div className="flex items-center gap-3"><Link href="/" aria-label="Retour à l'accueil" className="grid h-9 w-9 place-items-center rounded-xl border border-black/10 bg-white hover:bg-[#edf4df]"><ArrowLeft size={17}/></Link><Link href="/" className="text-xl font-black tracking-tight">mivoraly<span className="text-[#8cb63d]">.</span></Link><span className="hidden rounded-full bg-[#eaf2dd] px-3 py-1 text-[9px] font-black tracking-wider text-[#55752a] sm:inline">ESPACE DE TRAVAIL</span></div>
         <div className="flex items-center gap-3"><span className="hidden items-center gap-1.5 text-[10px] text-[#788174] md:flex"><span className="h-1.5 w-1.5 rounded-full bg-[#83ae42]"/>{notice}</span><button onClick={() => downloadText("txt")} className="inline-flex items-center gap-2 rounded-full bg-[#172019] px-4 py-2.5 text-[11px] font-bold text-white hover:bg-[#344336]"><Download size={13}/> Exporter</button></div>
       </div>
-    </header>
+    </header>}
 
     <div className={`mx-auto grid max-w-[1500px] gap-4 px-3 py-4 md:grid-cols-[290px_minmax(0,1fr)] md:px-7 md:py-7 ${embedded ? "md:py-8" : ""}`}>
       <aside className="rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
