@@ -30,7 +30,7 @@ function makeId() {
   return globalThis.crypto?.randomUUID?.() ?? `doc-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-export default function WorkspacePage() {
+export function WorkspaceEditor({ embedded = false }: { embedded?: boolean }) {
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [activeId, setActiveId] = useState("");
   const [title, setTitle] = useState("");
@@ -153,7 +153,7 @@ export default function WorkspacePage() {
   }
   function sortLines() { setBody(body.split("\n").sort((a,b) => a.localeCompare(b,"fr")).join("\n")); setNotice("Lignes triées par ordre alphabétique."); }
   function reverseLines() { setBody(body.split("\n").reverse().join("\n")); setNotice("Ordre des lignes inversé."); }
-  function transform(action: "trim" | "spaces" | "upper" | "lower" | "bullets" | "title" | "sentence" | "blank" | "number" | "reverseText") {
+  function transform(action: "trim" | "spaces" | "upper" | "lower" | "bullets" | "title" | "sentence" | "blank" | "number" | "reverseText" | "dedupe" | "quote" | "checklist" | "date" | "paragraphs" | "clear") {
     if (action === "trim") setBody(body.split("\n").map((line) => line.trim()).join("\n"));
     if (action === "spaces") setBody(body.replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n"));
     if (action === "upper") setBody(body.toLocaleUpperCase("fr"));
@@ -164,6 +164,12 @@ export default function WorkspacePage() {
     if (action === "blank") setBody(body.split("\n").filter((line) => line.trim()).join("\n"));
     if (action === "number") setBody(body.split("\n").map((line, i) => `${i + 1}. ${line}`).join("\n"));
     if (action === "reverseText") setBody([...body].reverse().join(""));
+    if (action === "dedupe") { const seen = new Set<string>(); setBody(body.split("\\n").filter((line) => { const key = line.trim(); if (!key || seen.has(key)) return !key; seen.add(key); return true; }).join("\\n")); }
+    if (action === "quote") setBody(body.split("\\n").map((line) => line.trim() ? "> " + line : line).join("\\n"));
+    if (action === "checklist") setBody(body.split("\\n").map((line) => line.trim() ? (line.trim().startsWith("- [ ]") ? line : "- [ ] " + line.trim()) : line).join("\\n"));
+    if (action === "date") setBody(body + (body && !body.endsWith("\\n") ? "\\n" : "") + new Date().toLocaleDateString("fr-FR"));
+    if (action === "paragraphs") setBody(body.split(/\\n+/).map((p) => p.trim()).filter(Boolean).join("\\n\\n"));
+    if (action === "clear") { setBody(""); setTitle(""); }
     setNotice("Modification appliquée. Enregistrement automatique en cours…");
   }
   async function askAssistant() {
@@ -197,7 +203,7 @@ export default function WorkspacePage() {
       </div>
     </header>
 
-    <div className="mx-auto grid max-w-[1500px] gap-4 px-3 py-4 md:grid-cols-[290px_minmax(0,1fr)] md:px-7 md:py-7">
+    <div className={`mx-auto grid max-w-[1500px] gap-4 px-3 py-4 md:grid-cols-[290px_minmax(0,1fr)] md:px-7 md:py-7 ${embedded ? "md:py-8" : ""}`}>
       <aside className="rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
         <div className="flex items-center justify-between"><div><p className="text-[9px] font-black tracking-[.18em] text-[#929b8d]">VOTRE BIBLIOTHÈQUE</p><h2 className="mt-1 text-lg font-black">Mes documents</h2></div><button onClick={() => createDraft()} aria-label="Créer un document" className="grid h-9 w-9 place-items-center rounded-xl bg-[#eaf2dd] text-[#55752a] hover:bg-[#dcebbf]"><FilePlus2 size={17}/></button></div>
         <div className="relative mt-5"><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#98a092]"/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher un document…" className="w-full rounded-xl border border-black/10 bg-[#fafbf8] py-2.5 pl-9 pr-3 text-xs outline-none focus:border-[#9dbb72]"/></div>
@@ -241,6 +247,12 @@ export default function WorkspacePage() {
             <button onClick={() => transform("blank")} className="rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]">Retirer lignes vides</button>
             <button onClick={() => transform("number")} className="rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]">Numéroter les lignes</button>
             <button onClick={() => transform("reverseText")} className="rounded-lg border border-black/10 bg-white px-3 py-2 text-[10px] font-bold hover:border-[#9dbb72]">Inverser le texte</button>
+            <button onClick={() => transform("dedupe")} className="rounded-lg border border-white/10 bg-[#20212b] px-3 py-2 text-[10px] font-bold text-white">Supprimer les doublons</button>
+            <button onClick={() => transform("quote")} className="rounded-lg border border-white/10 bg-[#20212b] px-3 py-2 text-[10px] font-bold text-white">Mettre en citation</button>
+            <button onClick={() => transform("checklist")} className="rounded-lg border border-white/10 bg-[#20212b] px-3 py-2 text-[10px] font-bold text-white">Créer une checklist</button>
+            <button onClick={() => transform("date")} className="rounded-lg border border-white/10 bg-[#20212b] px-3 py-2 text-[10px] font-bold text-white">Insérer la date</button>
+            <button onClick={() => transform("paragraphs")} className="rounded-lg border border-white/10 bg-[#20212b] px-3 py-2 text-[10px] font-bold text-white">Aérer les paragraphes</button>
+            <button onClick={() => { if (window.confirm("Effacer le titre et tout le contenu de ce document ?")) transform("clear"); }} className="rounded-lg border border-red-400/20 bg-red-950/30 px-3 py-2 text-[10px] font-bold text-red-200">Vider le document</button>
           </div></div>
           <div className="mt-5 rounded-2xl border border-white/10 bg-[#191a23] p-4 md:p-5"><div className="flex items-center gap-2 text-xs font-black"><Search size={15} className="text-[#a78bfa]"/> Rechercher et remplacer</div><div className="mt-3 grid gap-2 sm:grid-cols-2"><input value={findText} onChange={(e)=>setFindText(e.target.value)} placeholder="Texte à rechercher" className="rounded-lg border border-white/10 bg-[#101117] px-3 py-2 text-xs"/><input value={replaceText} onChange={(e)=>setReplaceText(e.target.value)} placeholder="Remplacer par…" className="rounded-lg border border-white/10 bg-[#101117] px-3 py-2 text-xs"/></div><button onClick={replaceAllText} className="mt-3 rounded-lg bg-[#c5f47c] px-4 py-2 text-[10px] font-black text-[#111]">Tout remplacer</button></div>
           <div className="mt-4 rounded-2xl border border-white/10 bg-[#191a23] p-4 md:p-5"><div className="text-xs font-black">Organisation rapide</div><div className="mt-3 flex flex-wrap gap-2"><button onClick={sortLines} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold">Trier les lignes A → Z</button><button onClick={reverseLines} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold">Inverser les lignes</button><button onClick={()=>{setTitle(title.trim());setBody(body.trim());setNotice("Espaces en début et fin supprimés.");}} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold">Nettoyer début / fin</button><button onClick={()=>{setTitle("Copie de "+(title||"Document"));setActiveId("");setNotice("Copie créée : elle sera enregistrée séparément.");}} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold">Créer une copie</button></div></div>
@@ -250,3 +262,6 @@ export default function WorkspacePage() {
     </div>
   </main>;
 }
+
+
+export default function WorkspacePage() { return <WorkspaceEditor />; }
