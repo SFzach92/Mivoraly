@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowRight, ArrowUpRight, Check, ChevronDown, Command, FileText, FolderOpen, Layers3, Menu, PenLine, Search, ShieldCheck, Sparkles, Wand2, X, Zap } from "lucide-react";
+import { WorkspaceEditor } from "../components/workspace-editor";
 
 const features = [
   { icon: PenLine, tag: "RÉDACTION", title: "Écrivez avec plus de fluidité", desc: "Partez d'une page blanche ou d'un modèle pour rédiger vos emails, notes et documents." },
@@ -58,6 +59,20 @@ export default function Home() {
             <div className="mt-10 flex flex-wrap gap-x-6 gap-y-3 text-[10px] font-semibold text-white/45"><span className="flex items-center gap-2"><ShieldCheck size={14} className="text-[#c5f47c]"/> Sans compte pour commencer</span><span className="flex items-center gap-2"><Zap size={14} className="text-[#c5f47c]"/> Sauvegarde automatique locale</span></div>
           </div>
 
+        </div>
+      </section>
+
+      <section id="atelier" className="scroll-mt-24 border-y border-white/[.07] bg-[#0e1018] px-3 py-12 md:px-5 md:py-16">
+        <div className="mx-auto max-w-[1500px]">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4 px-2 md:px-4">
+            <div>
+              <p className="text-[10px] font-black tracking-[.22em] text-[#c5f47c]">VOTRE ATELIER EST ICI</p>
+              <h2 className="mt-3 text-3xl font-black tracking-[-.05em] md:text-4xl">Écrivez directement sur Mivoraly<span className="text-[#a78bfa]">.</span></h2>
+              <p className="mt-3 max-w-[620px] text-sm leading-7 text-white/50">Créez un document, choisissez un modèle, retrouvez vos brouillons et utilisez les outils de rédaction sans quitter l’accueil.</p>
+            </div>
+            <a href="/workspace/" className="inline-flex items-center gap-2 rounded-full border border-white/15 px-5 py-3 text-xs font-bold text-white/80 transition hover:bg-white/[.07]">Ouvrir l’espace complet <ArrowUpRight size={14}/></a>
+          </div>
+          <WorkspaceEditor embedded />
         </div>
       </section>
 
