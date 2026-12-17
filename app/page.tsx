@@ -50,7 +50,7 @@ export default function Home() {
         <div className="pointer-events-none absolute inset-0 -z-10" style={{backgroundImage:"radial-gradient(rgba(255,255,255,.10) .7px, transparent .7px)",backgroundSize:"25px 25px",maskImage:"linear-gradient(to bottom,black,transparent 85%)"}}/>
         <div className="pointer-events-none absolute -right-40 -top-32 -z-10 h-[650px] w-[650px] rounded-full bg-[#7257e8]/20 blur-[120px]"/>
         <div className="pointer-events-none absolute -left-48 top-64 -z-10 h-[500px] w-[500px] rounded-full bg-[#68cdb5]/10 blur-[120px]"/>
-        <div className="mx-auto grid max-w-[1240px] items-center gap-16 px-5 lg:grid-cols-1 lg:px-8">
+        <div className="mx-auto grid max-w-[1240px] items-center gap-12 px-5 lg:grid-cols-[1fr_.78fr] lg:px-8">
           <div>
             <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[.055] px-4 py-2 text-[10px] font-extrabold tracking-[.16em] text-white/70"><span className="h-2 w-2 rounded-full bg-[#c5f47c] shadow-[0_0_14px_#c5f47c]"/> VOTRE ESPACE POUR CRÉER</div>
             <h1 className="max-w-[680px] text-[clamp(50px,7vw,86px)] font-black leading-[.96] tracking-[-.078em]">Et si vos idées prenaient vie ici ? <span className="bg-gradient-to-r from-[#c5f47c] via-[#8fe3c7] to-[#a78bfa] bg-clip-text text-transparent">Donnez-leur l'espace.</span></h1>
@@ -58,7 +58,25 @@ export default function Home() {
             <div className="mt-9 flex flex-col gap-3 sm:flex-row"><a href="/Mivoraly/workspace/" className="inline-flex items-center justify-center gap-3 rounded-full bg-[#c5f47c] px-7 py-4 text-[15px] font-black text-[#10131a] transition hover:bg-[#d8ff9b]">Ouvrir Mivoraly <ArrowUpRight size={16}/></a><a href="#features" className="inline-flex items-center justify-center gap-2 rounded-full border border-white/20 px-7 py-4 text-[12px] font-bold text-white/80 transition hover:bg-white/[.07]">Explorer Mivoraly <ArrowDown size={15}/></a></div>
             <div className="mt-10 flex flex-wrap gap-x-6 gap-y-3 text-[10px] font-semibold text-white/45"><span className="flex items-center gap-2"><ShieldCheck size={14} className="text-[#c5f47c]"/> Sans compte pour commencer</span><span className="flex items-center gap-2"><Zap size={14} className="text-[#c5f47c]"/> Sauvegarde automatique locale</span></div>
           </div>
-
+          <div className="mt-4 hidden lg:block">
+            <div className="relative mx-auto max-w-[470px] rounded-[30px] border border-white/10 bg-gradient-to-br from-[#1b1b2b] via-[#151723] to-[#111b1b] p-5 shadow-[0_35px_100px_rgba(0,0,0,.4)]">
+              <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#a78bfa]/20 blur-3xl"/>
+              <div className="absolute -bottom-12 -left-8 h-40 w-40 rounded-full bg-[#c5f47c]/10 blur-3xl"/>
+              <div className="relative flex items-center justify-between border-b border-white/10 pb-4">
+                <div className="flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-xl bg-[#c5f47c] text-[#11131b]"><Command size={15}/></span><span className="text-xs font-black tracking-tight">mivoraly<span className="text-[#a78bfa]">.</span></span></div>
+                <span className="rounded-full border border-[#c5f47c]/20 bg-[#c5f47c]/10 px-3 py-1 text-[9px] font-bold text-[#c5f47c]">VOTRE ESPACE</span>
+              </div>
+              <div className="relative grid grid-cols-[76px_1fr] gap-3 py-5">
+                <div className="space-y-2 rounded-2xl border border-white/[.07] bg-black/20 p-2"><div className="h-2 w-10 rounded-full bg-white/25"/><div className="h-7 rounded-lg bg-[#a78bfa]/20"/><div className="h-7 rounded-lg bg-white/[.05]"/><div className="h-7 rounded-lg bg-white/[.05]"/><div className="h-7 rounded-lg bg-white/[.05]"/></div>
+                <div className="rounded-2xl border border-white/[.07] bg-[#0d0f18]/80 p-4">
+                  <div className="flex items-center justify-between"><span className="text-[9px] font-bold tracking-[.15em] text-white/35">ESPACE DE CRÉATION</span><Sparkles size={14} className="text-[#c5f47c]"/></div>
+                  <div className="mt-5 h-2.5 w-3/4 rounded-full bg-white/80"/><div className="mt-2 h-2 w-full rounded-full bg-white/10"/><div className="mt-2 h-2 w-5/6 rounded-full bg-white/10"/>
+                  <div className="mt-6 grid grid-cols-3 gap-2"><div className="h-14 rounded-xl border border-[#a78bfa]/20 bg-[#a78bfa]/10"/><div className="h-14 rounded-xl border border-[#c5f47c]/20 bg-[#c5f47c]/10"/><div className="h-14 rounded-xl border border-white/10 bg-white/[.04]"/></div>
+                </div>
+              </div>
+              <div className="relative flex items-center justify-between rounded-2xl border border-white/10 bg-white/[.04] px-4 py-3"><span className="text-[10px] font-semibold text-white/60">Vos idées, au même endroit</span><span className="flex items-center gap-1.5 text-[9px] font-bold text-[#c5f47c]"><span className="h-1.5 w-1.5 rounded-full bg-[#c5f47c]"/> Prêt à écrire</span></div>
+            </div>
+          </div>
         </div>
       </section>
 
