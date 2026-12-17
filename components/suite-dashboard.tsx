@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import {
   Activity, ArrowDownToLine, ArrowUpRight, Bell, BookOpen, BriefcaseBusiness, Calculator,
   CalendarDays, Check, CheckCircle2, ChevronLeft, ChevronRight, CircleHelp, Clock3, Cloud,
@@ -47,8 +48,8 @@ const starterImages=[
 {title:"Créez sans limites",subtitle:"Un studio pour donner forme à vos projets.",src:"https://images.unsplash.com/photo-1455390582262-044cdead277a?w=1000&auto=format&fit=crop&q=85"},
 ];
 const dateFmt=(s:string)=>new Date(s+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"});
-function Panel({children,className=""}:{children:React.ReactNode;className?:string}){return <section className={"rounded-2xl border border-white/[.08] bg-[#141620] p-5 shadow-[0_18px_50px_rgba(0,0,0,.18)] "+className}>{children}</section>}
-function Btn({children,onClick,primary=false,className=""}:{children:React.ReactNode;onClick?:()=>void;primary?:boolean;className?:string}){return <button onClick={onClick} className={"inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition "+(primary?"bg-[#c5f47c] text-[#11131a] hover:bg-[#d8ff9b]":"border border-white/10 bg-white/[.04] text-white/75 hover:bg-white/[.08] hover:text-white")+" "+className}>{children}</button>}
+function Panel({children,className=""}:{children:ReactNode;className?:string}){return <section className={"rounded-2xl border border-white/[.08] bg-[#141620] p-5 shadow-[0_18px_50px_rgba(0,0,0,.18)] "+className}>{children}</section>}
+function Btn({children,onClick,primary=false,className=""}:{children:ReactNode;onClick?:()=>void;primary?:boolean;className?:string}){return <button onClick={onClick} className={"inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition "+(primary?"bg-[#c5f47c] text-[#11131a] hover:bg-[#d8ff9b]":"border border-white/10 bg-white/[.04] text-white/75 hover:bg-white/[.08] hover:text-white")+" "+className}>{children}</button>}
 function Field({value,onChange,placeholder="",className=""}:{value:string;onChange:(s:string)=>void;placeholder?:string;className?:string}){return <input value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder} className={"w-full rounded-xl border border-white/10 bg-[#0c0e15] px-4 py-3 text-sm text-white outline-none placeholder:text-white/25 focus:border-violet-400/60 "+className}/>}
 
 export function SuiteDashboard(){
