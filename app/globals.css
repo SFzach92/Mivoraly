@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
   --ink: #20213d;
   --violet: #8066ed;
   --lime: #c5f47c;
@@ -81,3 +81,14 @@ html, body { background:#08090d !important; color:#f5f5f7; }
 .workspace-shell [class*="bg-[#eff4e7]"], .workspace-shell [class*="bg-[#f7f8f4]"], .workspace-shell [class*="bg-[#fafbf8]"] { background:#1b1c25 !important; }
 .workspace-shell [class*="border-black"] { border-color:rgba(255,255,255,.1) !important; }
 .workspace-shell textarea { caret-color:#c5f47c; }
+
+
+/* Mivoraly — finitions visuelles globales */
+.mivoraly-home { color-scheme: dark; }
+.mivoraly-home ::selection { background: rgba(197,244,124,.35); color: #fff; }
+.mivoraly-home a, .mivoraly-home button { -webkit-tap-highlight-color: transparent; }
+.mivoraly-home section[id] { scroll-margin-top: 92px; }
+.mivoraly-home button:focus-visible, .mivoraly-home a:focus-visible { outline-color: rgba(197,244,124,.65); }
+@media (max-width: 640px) {
+  .mivoraly-home .container { width: min(100% - 32px, 1160px); }
+}
