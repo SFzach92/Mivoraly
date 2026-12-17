@@ -80,20 +80,6 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="atelier" className="scroll-mt-24 border-y border-white/[.07] bg-[#0e1018] px-3 py-12 md:px-5 md:py-16">
-        <div className="mx-auto max-w-[1500px]">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-4 px-2 md:px-4">
-            <div>
-              <p className="text-[10px] font-black tracking-[.22em] text-[#c5f47c]">VOTRE ATELIER EST ICI</p>
-              <h2 className="mt-3 text-3xl font-black tracking-[-.05em] md:text-4xl">Écrivez directement sur Mivoraly<span className="text-[#a78bfa]">.</span></h2>
-              <p className="mt-3 max-w-[620px] text-sm leading-7 text-white/50">Créez un document, choisissez un modèle, retrouvez vos brouillons et utilisez les outils de rédaction sans quitter l’accueil.</p>
-            </div>
-            <a href="/Mivoraly/workspace/" className="inline-flex items-center gap-2 rounded-full border border-white/15 px-5 py-3 text-xs font-bold text-white/80 transition hover:bg-white/[.07]">Ouvrir l’espace complet <ArrowUpRight size={14}/></a>
-          </div>
-          <WorkspaceEditor embedded />
-        </div>
-      </section>
-
       <section className="border-y border-white/[.07] bg-[#0e1018] py-7"><div className="mx-auto flex max-w-[1100px] flex-wrap items-center justify-center gap-x-14 gap-y-4 px-5 text-[10px] font-extrabold tracking-[.14em] text-white/35"><span>ÉCRIRE</span><span className="text-[#a78bfa]">✳</span><span>ORGANISER</span><span className="text-[#a78bfa]">✳</span><span>RECHERCHER</span><span className="text-[#a78bfa]">✳</span><span>EXPORTER</span></div></section>
 
       <section id="features" className="scroll-mt-24 py-24 md:py-32"><div className="mx-auto max-w-[1240px] px-5 lg:px-8"><div className="max-w-[680px]"><p className="text-[10px] font-black tracking-[.22em] text-[#a78bfa]">UN ESPACE, PLUSIEURS POSSIBILITÉS</p><h2 className="mt-5 text-[clamp(38px,5vw,62px)] font-black leading-[1.02] tracking-[-.07em]">Tout ce qu'il faut pour <span className="bg-gradient-to-r from-[#c5f47c] to-[#a78bfa] bg-clip-text text-transparent">garder le fil.</span></h2><p className="mt-5 max-w-[520px] text-[13px] leading-7 text-white/45">Des outils concrets, une interface apaisante et vos documents toujours à portée de main.</p></div>
