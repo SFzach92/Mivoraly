@@ -139,3 +139,21 @@ html, body { background:#08090d !important; color:#f5f5f7; }
   .mivoraly-home header nav { height:66px; }
   .mivoraly-home section#atelier { scroll-margin-top:76px; }
 }
+
+
+/* Mivoraly — thème clair facultatif de l'espace de travail */
+.workspace-shell.light-theme { color-scheme:light !important; background:radial-gradient(ellipse at 10% 0%,rgba(128,102,237,.08),transparent 38%),#f5f6fb !important; color:#20213d !important; }
+.workspace-shell.light-theme header { background:rgba(255,255,255,.94) !important; border-color:#e6e7ef !important; }
+.workspace-shell.light-theme aside { background:rgba(255,255,255,.96) !important; border-color:#e6e7ef !important; }
+.workspace-shell.light-theme section { background:rgba(255,255,255,.97) !important; color:#20213d !important; border-color:#e4e5ee !important; box-shadow:0 12px 35px rgba(37,36,73,.06) !important; }
+.workspace-shell.light-theme h1,.workspace-shell.light-theme h2,.workspace-shell.light-theme h3,.workspace-shell.light-theme label { color:#20213d !important; }
+.workspace-shell.light-theme [class*="text-white/"] { color:#62647a !important; }
+.workspace-shell.light-theme [class*="bg-white/"] { background:#f0f1f7 !important; }
+.workspace-shell.light-theme [class*="border-white/"] { border-color:#e1e2eb !important; }
+.workspace-shell.light-theme input,.workspace-shell.light-theme textarea,.workspace-shell.light-theme select { background:#fff !important; color:#20213d !important; border-color:#d9dbe7 !important; }
+.workspace-shell.light-theme input::placeholder,.workspace-shell.light-theme textarea::placeholder { color:#9294a6 !important; }
+.workspace-shell.light-theme button[class*="bg-[#c5f47c]"] { background:#c5f47c !important; color:#11131a !important; }
+.workspace-shell.light-theme .text-emerald-300 { color:#16834b !important; }
+.workspace-shell.light-theme .text-rose-300 { color:#c2415b !important; }
+.workspace-shell.light-theme .text-violet-200,.workspace-shell.light-theme .text-violet-300 { color:#7257cf !important; }
+.workspace-shell.light-theme [class*="bg-[#0c0e15]"],.workspace-shell.light-theme [class*="bg-[#090a10]"] { background:#fff !important; }
